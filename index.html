@@ -1,0 +1,2262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HKDSE Q19 · Interactive 2D &amp; 3D Geometry Solution</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter + Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Three.js (r128) for 3D Rigid-Origami Pyramid Folding -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- MathJax v3 Configuration for LaTeX Rendering -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+      },
+      startup: {
+        typeset: false
+      }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Interactive Step Card Transitions */
+    .step-card {
+      cursor: pointer;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease, background-color 0.2s ease;
+    }
+    .step-card:hover {
+      border-color: #818cf8;
+      box-shadow: 0 8px 24px -8px rgba(79, 70, 229, 0.16);
+    }
+    .step-card.active-card {
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.18), 0 10px 26px -10px rgba(79, 70, 229, 0.22);
+      background-color: #ffffff;
+    }
+
+    /* Styled Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #4f46e5;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #4f46e5;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
+      cursor: pointer;
+    }
+
+    /* Floating 3D Vertex Labels */
+    .label-3d {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      padding: 2px 7px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.2;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    /* Prevent horizontal overflow on MathJax display blocks on narrow screens */
+    mjx-container[display="true"] {
+      overflow-x: auto;
+      overflow-y: hidden;
+      max-width: 100%;
+      padding: 2px 0;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ===================================================================== -->
+  <!-- STICKY TOP NAVIGATION HEADER                                          -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand / Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center font-extrabold text-sm shadow-sm shrink-0">
+          Q19
+        </div>
+        <div>
+          <h1 id="headerTitle" class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">
+            Pentagon Folding &amp; Pyramid Volume Studio
+          </h1>
+          <p id="headerSubtitle" class="text-[11px] sm:text-xs text-slate-500">
+            Interactive 2D/3D Geometry · Full LaTeX Step-by-Step Solution
+          </p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Section Jump + Question Toggle + Language Switch -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="scrollToSection('sectionPartA')" id="navPartA" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors">
+          Part (a) 2D
+        </button>
+        <button onclick="scrollToSection('sectionPartB')" id="navPartB" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 transition-colors">
+          Part (b) 3D
+        </button>
+        <button onclick="toggleQuestionPanel()" id="btnToggleQ" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">
+          Hide Question
+        </button>
+
+        <!-- Bilingual Toggle Pill (EN | 繁中) -->
+        <div class="inline-flex items-center rounded-xl bg-slate-100 p-1 border border-slate-200/90" role="group" aria-label="Language Switch">
+          <button id="langBtnEn" onclick="setLanguage('en')" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition-all">
+            EN
+          </button>
+          <button id="langBtnTc" onclick="setLanguage('tc')" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all">
+            繁中
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN CONTENT CONTAINER                                                -->
+  <!-- ===================================================================== -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
+
+    <!-- COLLAPSIBLE QUESTION 19 STATEMENT BANNER -->
+    <section id="questionPanel" class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 transition-all">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3.5 border-b border-slate-100">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span id="qBadge" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">
+            Question 19 (13 Marks)
+          </span>
+          <span id="qGivenPill" class="text-xs font-medium text-slate-600 bg-slate-50 border border-slate-200/80 rounded-lg px-2.5 py-1">
+            $AB = AB' = 40\text{ cm},\; BC = B'D = 24\text{ cm},\; \angle ABC = \angle AB'D = 80^\circ$
+          </span>
+        </div>
+        <button onclick="toggleQuestionPanel()" title="Hide Question" aria-label="Hide Question" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="questionBody" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-slate-700 leading-relaxed">
+        <!-- Populated dynamically by applyLanguage() -->
+      </div>
+    </section>
+
+    <!-- QUICK-ANSWER NAVIGATION RIBBON (4 COMPACT CARDS) -->
+    <section class="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <button onclick="jumpToStep('a', 'ac')" class="text-left bg-white hover:bg-indigo-50/50 border border-slate-200/90 hover:border-indigo-300 rounded-2xl p-3.5 transition-all shadow-sm group">
+        <div id="qaLabel1" class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Part (a)(i) · Distance AC</div>
+        <div class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5 group-hover:text-indigo-700">$42.9\text{ cm}$</div>
+        <div id="qaSub1" class="text-[11px] text-slate-500 mt-0.5">Exact $\approx 42.925\text{ cm}$</div>
+      </button>
+
+      <button onclick="jumpToStep('a', 'acb')" class="text-left bg-white hover:bg-violet-50/50 border border-slate-200/90 hover:border-violet-300 rounded-2xl p-3.5 transition-all shadow-sm group">
+        <div id="qaLabel2" class="text-[11px] font-bold uppercase tracking-wider text-violet-600">Part (a)(ii) · Angle ∠ACB</div>
+        <div class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5 group-hover:text-violet-700">$66.6^\circ$</div>
+        <div id="qaSub2" class="text-[11px] text-slate-500 mt-0.5">Exact $\approx 66.591^\circ$</div>
+      </button>
+
+      <button onclick="jumpToStep('a', 'area')" class="text-left bg-white hover:bg-emerald-50/50 border border-slate-200/90 hover:border-emerald-300 rounded-2xl p-3.5 transition-all shadow-sm group">
+        <div id="qaLabel3" class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Part (a)(iii) · Area Trend</div>
+        <div id="qaVal3" class="text-base sm:text-lg font-extrabold text-slate-900 mt-0.5 group-hover:text-emerald-700">Increases → Decreases</div>
+        <div id="qaSub3" class="text-[11px] text-slate-500 mt-0.5">Max at $\angle BCD \approx 111.6^\circ$</div>
+      </button>
+
+      <button onclick="jumpToStep('b', 4)" class="text-left bg-white hover:bg-rose-50/50 border border-slate-200/90 hover:border-rose-300 rounded-2xl p-3.5 transition-all shadow-sm group">
+        <div id="qaLabel4" class="text-[11px] font-bold uppercase tracking-wider text-rose-600">Part (b) · Pyramid Volume</div>
+        <div class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5 group-hover:text-rose-700">$3690\text{ cm}^3$</div>
+        <div id="qaSub4" class="text-[11px] text-slate-500 mt-0.5">Exact $\approx 3686.3\text{ cm}^3$</div>
+      </button>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PART (a): FIGURES ON LEFT · STEP-BY-STEP EXPLANATIONS ON RIGHT      -->
+    <!-- =================================================================== -->
+    <section id="sectionPartA" class="space-y-4 pt-1">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold">PART (a)</span>
+          <h2 id="partAHeading" class="text-lg sm:text-xl font-extrabold text-slate-900">
+            2D Pentagon Geometry &amp; Area Variation
+          </h2>
+        </div>
+        <span id="partAMarks" class="text-xs font-semibold text-slate-500 bg-white px-3 py-1 rounded-full border border-slate-200">
+          7 Marks · Interactive 2D Simulation
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+        <!-- LEFT COLUMN: STICKY 2D FIGURES (PENTAGON + AREA CURVE) -->
+        <div class="md:col-span-6 md:sticky md:top-20 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <!-- Studio Top Bar -->
+            <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <span id="studioATitle" class="text-xs font-bold text-slate-800 uppercase tracking-wide">
+                  Figure 3(a) · Exact-Scale Pentagon
+                </span>
+              </div>
+              <!-- Focus Selector Pills -->
+              <div class="inline-flex rounded-lg bg-white border border-slate-200 p-0.5 text-[11px] font-semibold">
+                <button id="focusBtnAc" onclick="setPartAFocus('ac')" class="px-2.5 py-1 rounded-md bg-indigo-600 text-white transition-all">(i) AC</button>
+                <button id="focusBtnAcb" onclick="setPartAFocus('acb')" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition-all">(ii) ∠ACB</button>
+                <button id="focusBtnArea" onclick="setPartAFocus('area')" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition-all">(iii) Area</button>
+              </div>
+            </div>
+
+            <!-- 2D Pentagon Canvas -->
+            <div class="relative w-full h-72 sm:h-80 bg-gradient-to-b from-slate-50/40 to-white">
+              <canvas id="pentagonCanvas" class="w-full h-full block"></canvas>
+
+              <!-- Floating Live Telemetry Pill -->
+              <div class="absolute top-3 left-3 bg-white/90 backdrop-blur border border-slate-200/90 rounded-xl px-3 py-2 text-[11px] shadow-sm space-y-0.5 pointer-events-none">
+                <div class="flex items-center justify-between gap-4">
+                  <span class="text-slate-500 font-medium">$\angle BCD$</span>
+                  <span id="liveBcdVal" class="font-bold text-indigo-700 tabular-nums">120.0°</span>
+                </div>
+                <div class="flex items-center justify-between gap-4">
+                  <span class="text-slate-500 font-medium">$\angle CAD$</span>
+                  <span id="liveCadVal" class="font-bold text-emerald-700 tabular-nums">73.2°</span>
+                </div>
+                <div class="flex items-center justify-between gap-4">
+                  <span id="liveAreaLabel" class="text-slate-500 font-medium">Area</span>
+                  <span id="liveAreaVal" class="font-bold text-slate-900 tabular-nums">1827.3 cm²</span>
+                </div>
+              </div>
+
+              <!-- Peak Indicator Badge -->
+              <div id="peakBadge2D" class="hidden absolute top-3 right-3 bg-amber-100 border border-amber-300 text-amber-900 rounded-xl px-2.5 py-1 text-[11px] font-bold shadow-sm">
+                ★ Max Area ($\angle CAD = 90^\circ$)
+              </div>
+            </div>
+
+            <!-- Controls Bar for ∠BCD -->
+            <div class="px-4 py-3 bg-slate-50/70 border-t border-slate-200/80 space-y-3">
+              <div class="flex items-center gap-3">
+                <button id="btnSweepPlay" onclick="toggleSweepAnimation()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition-all shrink-0">
+                  <svg id="iconSweepPlay" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                  <span id="txtSweepPlay">Animate</span>
+                </button>
+                <div class="flex-1">
+                  <input id="bcdSlider" type="range" min="105" max="145" step="0.1" value="120" class="w-full" oninput="onBcdSliderInput(this.value)" />
+                </div>
+                <span id="bcdSliderReadout" class="text-xs font-bold text-indigo-700 tabular-nums w-12 text-right">120.0°</span>
+              </div>
+
+              <!-- Preset Angle Buttons -->
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <span id="lblPresetsA" class="text-[11px] font-semibold text-slate-500">Presets:</span>
+                <div class="flex flex-wrap gap-1.5">
+                  <button onclick="setBcdAngle(105)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-indigo-400 text-[11px] font-semibold text-slate-700 transition-colors">105°</button>
+                  <button onclick="setBcdAngle(111.59)" class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-300 hover:bg-amber-100 text-[11px] font-bold text-amber-800 transition-colors" id="btnPresetMax">111.6° (Max)</button>
+                  <button onclick="setBcdAngle(132)" class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-300 hover:bg-emerald-100 text-[11px] font-bold text-emerald-800 transition-colors" id="btnPreset132">132° (Part b)</button>
+                  <button onclick="setBcdAngle(145)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-indigo-400 text-[11px] font-semibold text-slate-700 transition-colors">145°</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive Area Variation Graph -->
+            <div class="px-4 py-3 border-t border-slate-200/80 bg-white">
+              <div class="flex items-center justify-between mb-1.5">
+                <span id="chartTitle" class="text-xs font-bold text-slate-800">
+                  Total Area vs $\angle BCD$ (Drag graph to scrub)
+                </span>
+                <span id="chartTrendBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">
+                  Decreasing
+                </span>
+              </div>
+              <div class="w-full h-36 relative">
+                <canvas id="areaChartCanvas" class="w-full h-full block cursor-ew-resize touch-none"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: STEP-BY-STEP EXPLANATIONS FOR PART (a) -->
+        <div class="md:col-span-6 space-y-4">
+          <div id="syncHintA" class="text-xs font-medium text-slate-500 flex items-center gap-1.5 px-1">
+            <span>← Click any step card to highlight it on Figure 3(a)</span>
+          </div>
+
+          <!-- Step Card (a)(i) -->
+          <article id="cardA1" onclick="setPartAFocus('ac')" class="step-card active-card bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span id="titleA1" class="text-sm font-extrabold text-indigo-700">Part (a)(i) · Distance between A and C</span>
+              <span id="badgeA1" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 shrink-0">Cosine Formula</span>
+            </div>
+            <div id="bodyA1" class="text-sm text-slate-700 leading-7 space-y-2.5"></div>
+          </article>
+
+          <!-- Step Card (a)(ii) -->
+          <article id="cardA2" onclick="setPartAFocus('acb')" class="step-card bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span id="titleA2" class="text-sm font-extrabold text-violet-700">Part (a)(ii) · Find ∠ACB</span>
+              <span id="badgeA2" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 shrink-0">Sine Formula</span>
+            </div>
+            <div id="bodyA2" class="text-sm text-slate-700 leading-7 space-y-2.5"></div>
+          </article>
+
+          <!-- Step Card (a)(iii) -->
+          <article id="cardA3" onclick="setPartAFocus('area')" class="step-card bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span id="titleA3" class="text-sm font-extrabold text-emerald-700">Part (a)(iii) · How the Area Varies</span>
+              <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 shrink-0">$\frac{1}{2}AC^2\sin\angle CAD$</span>
+            </div>
+            <div id="bodyA3" class="text-sm text-slate-700 leading-7 space-y-2.5"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PART (b): 3D FIGURE ON LEFT · STEP-BY-STEP EXPLANATIONS ON RIGHT    -->
+    <!-- =================================================================== -->
+    <section id="sectionPartB" class="space-y-4 pt-8 border-t border-slate-200/80">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold">PART (b)</span>
+          <h2 id="partBHeading" class="text-lg sm:text-xl font-extrabold text-slate-900">
+            3D Rigid Folding &amp; Volume of Pyramid $ABCD$ ($\angle BCD = 132^\circ$)
+          </h2>
+        </div>
+        <span id="partBMarks" class="text-xs font-semibold text-slate-500 bg-white px-3 py-1 rounded-full border border-slate-200">
+          6 Marks · Interactive 3D Origami Simulation
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+        <!-- LEFT COLUMN: STICKY 3D PYRAMID FIGURE + 2D CROSS-SECTION -->
+        <div class="md:col-span-6 md:sticky md:top-20 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <!-- 3D Top Bar -->
+            <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                <span id="studioBTitle" class="text-xs font-bold text-slate-800 uppercase tracking-wide">
+                  Figure 3(b) · 3D Pyramid Folding
+                </span>
+              </div>
+              <!-- Camera View Presets -->
+              <div class="flex flex-wrap gap-1 text-[11px] font-semibold">
+                <button onclick="setCameraPreset('fig3b')" id="camBtnFig3b" class="px-2 py-1 rounded-md bg-indigo-600 text-white transition-colors">Fig. 3(b)</button>
+                <button onclick="setCameraPreset('iso')" id="camBtnIso" class="px-2 py-1 rounded-md bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors">3D Iso</button>
+                <button onclick="setCameraPreset('side')" id="camBtnSide" class="px-2 py-1 rounded-md bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors">Side △ABM</button>
+                <button onclick="setCameraPreset('top')" id="camBtnTop" class="px-2 py-1 rounded-md bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors">Top</button>
+              </div>
+            </div>
+
+            <!-- 3D Interactive Viewport -->
+            <div id="threeContainer" class="relative w-full h-80 sm:h-96 bg-gradient-to-b from-slate-100/70 via-white to-indigo-50/30 cursor-grab active:cursor-grabbing touch-none overflow-hidden select-none">
+              <!-- Floating Labels Overlay -->
+              <div id="labels3D" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+              <!-- Telemetry Overlay (Top-Left) -->
+              <div class="absolute top-3 left-3 bg-white/90 backdrop-blur border border-slate-200/90 rounded-xl px-3 py-2 text-[11px] shadow-sm space-y-0.5 pointer-events-none z-10">
+                <div class="flex items-center justify-between gap-4">
+                  <span id="lblFoldStatus" class="text-slate-500 font-medium">Fold</span>
+                  <span id="foldPercentOverlay" class="font-bold text-indigo-700 tabular-nums">100%</span>
+                </div>
+                <div class="flex items-center justify-between gap-4">
+                  <span id="lblHeightB" class="text-slate-500 font-medium">Height $BF$</span>
+                  <span id="heightOverlay3D" class="font-bold text-rose-600 tabular-nums">15.86 cm</span>
+                </div>
+              </div>
+
+              <!-- Orbit Hint Pill (Bottom-Right) -->
+              <div id="orbitHint" class="absolute bottom-2.5 right-3 bg-slate-900/70 text-white text-[10px] font-medium px-2.5 py-1 rounded-full pointer-events-none z-10">
+                Drag to rotate · Scroll / pinch to zoom
+              </div>
+            </div>
+
+            <!-- 3D Controls & Layer Toggles -->
+            <div class="px-4 py-3 bg-slate-50/70 border-t border-slate-200/80 space-y-3">
+              <!-- Fold Animation Slider -->
+              <div class="flex items-center gap-3">
+                <button id="btnFoldPlay" onclick="toggleFoldAnimation()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition-all shrink-0">
+                  <svg id="iconFoldPlay" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                  <span id="txtFoldPlay">Fold / Unfold</span>
+                </button>
+                <div class="flex-1">
+                  <input id="foldSlider" type="range" min="0" max="100" step="0.5" value="100" class="w-full" oninput="onFoldSliderInput(this.value)" />
+                </div>
+                <span class="text-[11px] font-semibold text-slate-500 shrink-0">0% ↔ 100%</span>
+              </div>
+
+              <!-- Helper Overlay Checkboxes -->
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-slate-700">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                  <input id="toggleSymmetry" type="checkbox" checked onchange="updateHelpers3D()" class="rounded text-amber-600 focus:ring-amber-500" />
+                  <span id="lblToggleSym">Symmetry Plane $\triangle ABM$ &amp; $BF$</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                  <input id="toggleXray" type="checkbox" checked onchange="updateHelpers3D()" class="rounded text-indigo-600 focus:ring-indigo-500" />
+                  <span id="lblToggleXray">Translucent X-Ray</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                  <input id="toggleAltBN" type="checkbox" onchange="updateHelpers3D()" class="rounded text-violet-600 focus:ring-violet-500" />
+                  <span id="lblToggleBN">Alt: $BN \perp AC$</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- 2D Cross-Section SVG Card (△ABM) -->
+            <div class="px-4 py-3 border-t border-slate-200/80 bg-white">
+              <div class="flex items-center justify-between mb-1">
+                <span id="crossSecTitle" class="text-xs font-bold text-slate-800">
+                  Symmetry Plane Cross-Section: $\triangle ABM$ (True Scale)
+                </span>
+                <span class="text-[11px] font-bold text-rose-600">$BF \approx 15.86\text{ cm}$</span>
+              </div>
+              <svg id="crossSectionSvg" viewBox="0 0 420 155" class="w-full h-36 bg-slate-50/60 rounded-xl border border-slate-200/70"></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: STEP-BY-STEP EXPLANATIONS FOR PART (b) -->
+        <div class="md:col-span-6 space-y-4">
+          <div id="syncHintB" class="text-xs font-medium text-slate-500 flex items-center gap-1.5 px-1">
+            <span>← Click any step card to fold and rotate Figure 3(b)</span>
+          </div>
+
+          <!-- Step B1 -->
+          <article id="cardB1" onclick="focusStepB(1)" class="step-card bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span id="titleB1" class="text-sm font-extrabold text-emerald-700">Step 1 · Base Triangle $\triangle ACD$</span>
+              <span id="badgeB1" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 shrink-0">Top View (0%)</span>
+            </div>
+            <div id="bodyB1" class="text-sm text-slate-700 leading-7 space-y-2.5"></div>
+          </article>
+
+          <!-- Step B2 -->
+          <article id="cardB2" onclick="focusStepB(2)" class="step-card bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span id="titleB2" class="text-sm font-extrabold text-indigo-700">Step 2 · Slant Median $BM$ in $\triangle BCD$</span>
+              <span id="badgeB2" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 shrink-0">3D Iso (100%)</span>
+            </div>
+            <div id="bodyB2" class="text-sm text-slate-700 leading-7 space-y-2.5"></div>
+          </article>
+
+          <!-- Step B3 -->
+          <article id="cardB3" onclick="focusStepB(3)" class="step-card bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span id="titleB3" class="text-sm font-extrabold text-amber-700">Step 3 · True Pyramid Height $BF$ via $\triangle ABM$</span>
+              <span id="badgeB3" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 shrink-0">Side View $\triangle ABM$</span>
+            </div>
+            <div id="bodyB3" class="text-sm text-slate-700 leading-7 space-y-2.5"></div>
+          </article>
+
+          <!-- Step B4 -->
+          <article id="cardB4" onclick="focusStepB(4)" class="step-card active-card bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span id="titleB4" class="text-sm font-extrabold text-rose-700">Step 4 · Volume of Pyramid $ABCD$</span>
+              <span id="badgeB4" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 shrink-0">Fig. 3(b) View</span>
+            </div>
+            <div id="bodyB4" class="text-sm text-slate-700 leading-7 space-y-2.5"></div>
+          </article>
+
+          <!-- Collapsible Alternative Method Card -->
+          <div class="bg-violet-50/60 rounded-2xl border border-violet-200/90 overflow-hidden">
+            <button onclick="toggleAltMethod()" class="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-violet-100/50 transition-colors">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-violet-600 text-white text-[10px] font-bold uppercase shrink-0">ALT</span>
+                <span id="altMethodTitle" class="text-sm font-bold text-violet-900">
+                  Alternative Method: Using $BN \perp AC$ &amp; Three Perpendiculars Theorem
+                </span>
+              </div>
+              <svg id="iconAltChevron" class="w-4 h-4 text-violet-700 transition-transform duration-200 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            <div id="altMethodBody" class="hidden px-5 pb-4 text-sm text-slate-700 leading-7 space-y-2.5 border-t border-violet-200/70 pt-3"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 text-center text-xs text-slate-400">
+    <span id="footerNote">Interactive Geometry Solution · All intermediate values computed to full floating-point precision.</span>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- COMPLETE INTERACTIVE GEOMETRY ENGINE (2D + 3D + BILINGUAL LATEX)      -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. EXACT GEOMETRIC CONSTANTS (FULL FLOATING-POINT PRECISION)
+    // =========================================================================
+    const DEG = Math.PI / 180;
+    const RAD = 180 / Math.PI;
+
+    const AB = 40;
+    const BC = 24;
+    const ANGLE_ABC_DEG = 80;
+    const ANGLE_ABC_RAD = ANGLE_ABC_DEG * DEG;
+
+    // Part (a)(i): AC via Cosine Formula
+    const AC_SQ = AB * AB + BC * BC - 2 * AB * BC * Math.cos(ANGLE_ABC_RAD);
+    const AC = Math.sqrt(AC_SQ); // 42.925464457...
+
+    // Part (a)(ii): ∠ACB via Sine Formula (verified acute since AC^2 + BC^2 > AB^2)
+    const ANGLE_ACB_RAD = Math.asin((AB * Math.sin(ANGLE_ABC_RAD)) / AC);
+    const ANGLE_ACB_DEG = ANGLE_ACB_RAD * RAD; // 66.5912925...
+    const ANGLE_BAC_RAD = Math.PI - ANGLE_ABC_RAD - ANGLE_ACB_RAD;
+    const ANGLE_BAC_DEG = ANGLE_BAC_RAD * RAD; // 33.4087075...
+
+    // Fixed combined area of △ABC and △AB'D
+    const AREA_TWO_FLAPS = 2 * 0.5 * AB * BC * Math.sin(ANGLE_ABC_RAD); // 945.41544...
+    const PEAK_BCD_DEG = 45 + ANGLE_ACB_DEG; // 111.59129...
+    const MAX_TOTAL_AREA = AREA_TWO_FLAPS + 0.5 * AC_SQ; // 1866.71319...
+
+    // Part (b): Fixed ∠BCD = 132°
+    const BCD_B_DEG = 132;
+    const ACD_B_DEG = BCD_B_DEG - ANGLE_ACB_DEG; // 65.4087075°
+    const ACD_B_RAD = ACD_B_DEG * DEG;
+    const CAD_B_DEG = 180 - 2 * ACD_B_DEG; // 49.182585°
+    const CAD_B_RAD = CAD_B_DEG * DEG;
+    const HALF_CAD_B_RAD = CAD_B_RAD / 2; // 24.5912925°
+
+    const CM_B = AC * Math.cos(ACD_B_RAD); // 17.863095...
+    const CD_B = 2 * CM_B; // 35.726191...
+    const AM_B = AC * Math.sin(ACD_B_RAD); // 39.032106...
+    const AREA_ACD_B = 0.5 * AC_SQ * Math.sin(CAD_B_RAD); // 697.23604...
+
+    // Slant median BM in isosceles △BCD (BC = BD = 24)
+    const BM_B = Math.sqrt(BC * BC - CM_B * CM_B); // 16.028407...
+
+    // Symmetry plane △ABM -> Foot F on AM & True Height BF
+    const COS_BMA = (AM_B * AM_B + BM_B * BM_B - AB * AB) / (2 * AM_B * BM_B);
+    const ANGLE_BMA_RAD = Math.acos(COS_BMA);
+    const ANGLE_BMA_DEG = ANGLE_BMA_RAD * RAD; // 81.70975°
+    const MF_B = BM_B * COS_BMA; // 2.31111...
+    const AF_B = AM_B - MF_B; // 36.72100...
+    const BF_B = BM_B * Math.sin(ANGLE_BMA_RAD); // 15.86091...
+    const VOLUME_B = (1 / 3) * AREA_ACD_B * BF_B; // 3686.266...
+
+    // Rigid Origami Hinge Geometry (Foot N of B on AC)
+    const BN_B = BC * Math.sin(ANGLE_ACB_RAD); // 22.02458...
+    const AN_B = AB * Math.cos(ANGLE_BAC_RAD); // 33.39052...
+    const FN_B = AN_B * Math.tan(HALF_CAD_B_RAD); // 15.28121...
+    const DIHEDRAL_MAX_RAD = Math.atan2(BF_B, -FN_B); // ~133.93° (from flat outward to folded inward)
+
+    // Helper: Evaluate Part (a) quantities for any ∠BCD in [105°, 145°]
+    function evalPentagon(bcdDeg) {
+      const acdDeg = bcdDeg - ANGLE_ACB_DEG;
+      const cadDeg = 180 - 2 * acdDeg;
+      const cadRad = cadDeg * DEG;
+      const areaAcd = 0.5 * AC_SQ * Math.sin(cadRad);
+      const totalArea = AREA_TWO_FLAPS + areaAcd;
+      return { bcdDeg, acdDeg, cadDeg, cadRad, areaAcd, totalArea };
+    }
+
+    // =========================================================================
+    // 2. BILINGUAL CONTENT DICTIONARY (ENGLISH / TRADITIONAL CHINESE)
+    // =========================================================================
+    const I18N = {
+      en: {
+        headerTitle: 'Pentagon Folding & Pyramid Volume Studio',
+        headerSubtitle: 'Interactive 2D/3D Geometry · Full LaTeX Step-by-Step Solution',
+        navPartA: 'Part (a) 2D',
+        navPartB: 'Part (b) 3D',
+        hideQ: 'Hide Question',
+        showQ: 'Show Question',
+        qBadge: 'Question 19 (13 Marks)',
+        questionBody: `
+          <div class="space-y-2">
+            <p class="font-semibold text-slate-900">(a) Pentagon Geometry &amp; Area <span class="text-slate-500 font-normal">(7 marks)</span></p>
+            <p>In Figure 3(a), $ABCDB'$ is a pentagonal paper card with $AB = AB' = 40\\text{ cm}$, $BC = B'D = 24\\text{ cm}$ and $\\angle ABC = \\angle AB'D = 80^\\circ$. Suppose that $105^\\circ \\le \\angle BCD \\le 145^\\circ$.</p>
+            <ul class="list-disc pl-5 space-y-1 text-slate-700">
+              <li><strong>(i)</strong> Find the distance between $A$ and $C$.</li>
+              <li><strong>(ii)</strong> Find $\\angle ACB$.</li>
+              <li><strong>(iii)</strong> Describe how the area of the paper card varies when $\\angle BCD$ increases from $105^\\circ$ to $145^\\circ$. Explain your answer.</li>
+            </ul>
+          </div>
+          <div class="space-y-2 border-t md:border-t-0 md:border-l border-slate-200 pt-3 md:pt-0 md:pl-4">
+            <p class="font-semibold text-slate-900">(b) Pyramid Folding <span class="text-slate-500 font-normal">(6 marks)</span></p>
+            <p>Suppose that $\\angle BCD = 132^\\circ$. The paper card in Figure 3(a) is folded along $AC$ and $AD$ such that $AB$ and $AB'$ join together to form a pyramid $ABCD$ as shown in Figure 3(b). Find the volume of the pyramid $ABCD$.</p>
+          </div>
+        `,
+        syncHintA: '← Click any step card to highlight it on Figure 3(a)',
+        syncHintB: '← Click any step card to fold and rotate Figure 3(b)',
+        qaLabel1: 'Part (a)(i) · Distance AC',
+        qaSub1: 'Exact $\\approx 42.925\\text{ cm}$',
+        qaLabel2: 'Part (a)(ii) · Angle ∠ACB',
+        qaSub2: 'Exact $\\approx 66.591^\\circ$',
+        qaLabel3: 'Part (a)(iii) · Area Trend',
+        qaVal3: 'Increases → Decreases',
+        qaSub3: 'Max at $\\angle BCD \\approx 111.6^\\circ$',
+        qaLabel4: 'Part (b) · Pyramid Volume',
+        qaSub4: 'Exact $\\approx 3686.3\\text{ cm}^3$',
+        partAHeading: '2D Pentagon Geometry & Area Variation',
+        partAMarks: '7 Marks · Interactive 2D Simulation',
+        studioATitle: 'Figure 3(a) · Exact-Scale Pentagon',
+        focusAc: '(i) AC',
+        focusAcb: '(ii) ∠ACB',
+        focusArea: '(iii) Area',
+        liveAreaLabel: 'Area',
+        peakBadge2D: '★ Max Area ($\\angle CAD = 90^\\circ$)',
+        animate: 'Animate',
+        pause: 'Pause',
+        lblPresetsA: 'Presets:',
+        btnPresetMax: '111.6° (Max)',
+        btnPreset132: '132° (Part b)',
+        chartTitle: 'Total Area vs $\\angle BCD$ (Drag graph to scrub)',
+        trendInc: 'Increasing',
+        trendMax: 'Maximum Peak',
+        trendDec: 'Decreasing',
+        titleA1: 'Part (a)(i) · Distance between A and C',
+        badgeA1: 'Cosine Formula',
+        bodyA1: `
+          <p>Consider $\\triangle ABC$, where $AB = 40\\text{ cm}$, $BC = 24\\text{ cm}$ and the included angle $\\angle ABC = 80^\\circ$.</p>
+          <p>Applying the <strong>Cosine Formula</strong> to $\\triangle ABC$:</p>
+          $$\\begin{aligned}
+          AC^2 &= AB^2 + BC^2 - 2(AB)(BC)\\cos\\angle ABC \\\\
+          &= 40^2 + 24^2 - 2(40)(24)\\cos 80^\\circ \\\\
+          &= 1600 + 576 - 1920\\cos 80^\\circ \\\\
+          &\\approx 1842.5955
+          \\end{aligned}$$
+          $$AC \\approx \\sqrt{1842.5955} \\approx 42.9255\\text{ cm}$$
+          <div class="p-3 rounded-xl bg-indigo-50/80 border border-indigo-200/80 text-indigo-950 font-semibold">
+            $\\therefore$ The distance between $A$ and $C$ is $\\mathbf{42.9\\text{ cm}}$ (corr. to 3 sig. fig.).
+          </div>
+        `,
+        titleA2: 'Part (a)(ii) · Find ∠ACB',
+        badgeA2: 'Sine Formula',
+        bodyA2: `
+          <p>In $\\triangle ABC$, applying the <strong>Sine Formula</strong>:</p>
+          $$\\frac{\\sin\\angle ACB}{AB} = \\frac{\\sin\\angle ABC}{AC}$$
+          $$\\sin\\angle ACB = \\frac{40\\sin 80^\\circ}{42.9255} \\approx 0.91769$$
+          <p>Since $AB = 40\\text{ cm} < AC \\approx 42.93\\text{ cm}$ (and $\\angle ABC = 80^\\circ$ is opposite the longest side $AC$), $\\angle ACB$ must be acute:</p>
+          $$\\angle ACB \\approx \\sin^{-1}(0.91769) \\approx 66.5913^\\circ$$
+          <div class="p-3 rounded-xl bg-violet-50/80 border border-violet-200/80 text-violet-950 font-semibold">
+            $\\therefore \\angle ACB = \\mathbf{66.6^\\circ}$ (corr. to 3 sig. fig.).
+          </div>
+        `,
+        titleA3: 'Part (a)(iii) · How the Area Varies',
+        bodyA3: `
+          <p>Since $AB = AB' = 40\\text{ cm}$, $BC = B'D = 24\\text{ cm}$ and $\\angle ABC = \\angle AB'D = 80^\\circ$, we have $\\triangle ABC \\cong \\triangle AB'D$ (SAS). Thus:</p>
+          $$AC = AD \\approx 42.9255\\text{ cm} \\quad \\text{and} \\quad \\text{Area}(\\triangle ABC) = \\text{Area}(\\triangle AB'D) = \\tfrac{1}{2}(40)(24)\\sin 80^\\circ \\approx 472.71\\text{ cm}^2$$
+          <p>Decompose the pentagon into two fixed wing triangles and the central isosceles triangle $\\triangle ACD$:</p>
+          $$\\text{Total Area} = 2\\,\\text{Area}(\\triangle ABC) + \\text{Area}(\\triangle ACD) = 960\\sin 80^\\circ + \\frac{1}{2}AC^2\\sin\\angle CAD$$
+          <p>Because $\\triangle ACD$ is isosceles ($AC = AD$), its base angles are equal: $\\angle ACD = \\angle ADC = \\angle BCD - \\angle ACB$. Hence:</p>
+          $$\\angle CAD = 180^\\circ - 2(\\angle BCD - \\angle ACB) \\approx 313.18^\\circ - 2\\angle BCD$$
+          <ul class="list-disc pl-5 space-y-1.5">
+            <li>When $\\angle BCD = 105^\\circ$, $\\angle CAD \\approx 103.2^\\circ$.</li>
+            <li>When $\\angle BCD \\approx 111.6^\\circ$, $\\angle CAD = 90^\\circ$ (so $\\sin\\angle CAD = 1$, reaching the maximum area $\\approx 1866.7\\text{ cm}^2$).</li>
+            <li>When $\\angle BCD = 145^\\circ$, $\\angle CAD \\approx 23.2^\\circ$.</li>
+          </ul>
+          <p>As $\\angle BCD$ increases from $105^\\circ$ to $145^\\circ$, $\\angle CAD$ decreases continuously from $103.2^\\circ$ through $90^\\circ$ down to $23.2^\\circ$. Therefore $\\sin\\angle CAD$ first increases from $\\sin 103.2^\\circ$ to $1$, and then decreases from $1$ to $\\sin 23.2^\\circ$.</p>
+          <div class="p-3 rounded-xl bg-emerald-50/80 border border-emerald-200/80 text-emerald-950 font-semibold">
+            $\\therefore$ The area of the paper card <strong>first increases and then decreases</strong> (reaching its maximum when $\\angle BCD \\approx 111.6^\\circ$).
+          </div>
+        `,
+        partBHeading: '3D Rigid Folding & Volume of Pyramid $ABCD$ ($\\angle BCD = 132^\\circ$)',
+        partBMarks: '6 Marks · Interactive 3D Origami Simulation',
+        studioBTitle: 'Figure 3(b) · 3D Pyramid Folding',
+        camFig3b: 'Fig. 3(b)',
+        camIso: '3D Iso',
+        camSide: 'Side △ABM',
+        camTop: 'Top',
+        lblFoldStatus: 'Fold',
+        lblHeightB: 'Height $BF$',
+        orbitHint: 'Drag to rotate · Scroll / pinch to zoom',
+        btnFoldPlay: 'Fold / Unfold',
+        btnFoldPause: 'Pause',
+        lblToggleSym: 'Symmetry Plane $\\triangle ABM$ & $BF$',
+        lblToggleXray: 'Translucent X-Ray',
+        lblToggleBN: 'Alt: $BN \\perp AC$',
+        crossSecTitle: 'Symmetry Plane Cross-Section: $\\triangle ABM$ (True Scale)',
+        titleB1: 'Step 1 · Base Triangle $\\triangle ACD$',
+        badgeB1: 'Top View (0%)',
+        bodyB1: `
+          <p>When $\\angle BCD = 132^\\circ$, let $M$ be the midpoint of $CD$. Since $AC = AD$, $AM \\perp CD$.</p>
+          $$\\angle ACD = 132^\\circ - 66.5913^\\circ = 65.4087^\\circ, \\qquad \\angle CAD = 180^\\circ - 2(65.4087^\\circ) = 49.1826^\\circ$$
+          <p>In right-angled $\\triangle AMC$:</p>
+          $$CM = AC\\cos 65.4087^\\circ \\approx 17.8631\\text{ cm}, \\qquad AM = AC\\sin 65.4087^\\circ \\approx 39.0321\\text{ cm}$$
+          $$\\text{Area}(\\triangle ACD) = \\frac{1}{2}AC^2\\sin 49.1826^\\circ \\approx 697.2360\\text{ cm}^2$$
+        `,
+        titleB2: 'Step 2 · Slant Median $BM$ in $\\triangle BCD$',
+        badgeB2: '3D Iso (100%)',
+        bodyB2: `
+          <p>After folding $AB$ and $AB'$ together, the edges $BC = 24\\text{ cm}$ and $BD = B'D = 24\\text{ cm}$ form an isosceles triangle $\\triangle BCD$.</p>
+          <p>Since $M$ is the midpoint of $CD$, $BM \\perp CD$. By Pythagoras' Theorem in $\\triangle BMC$:</p>
+          $$BM = \\sqrt{BC^2 - CM^2} = \\sqrt{24^2 - 17.8631^2} \\approx \\sqrt{256.9098} \\approx 16.0284\\text{ cm}$$
+        `,
+        titleB3: 'Step 3 · True Pyramid Height $BF$ via $\\triangle ABM$',
+        badgeB3: 'Side View $\\triangle ABM$',
+        bodyB3: `
+          <p>Since $CD \\perp AM$ and $CD \\perp BM$, line $CD$ is perpendicular to plane $ABM$. Thus plane $ABM \\perp$ base plane $ACD$, so the perpendicular foot $F$ from $B$ to plane $ACD$ lies directly on $AM$.</p>
+          <p>In $\\triangle ABM$, all three sides are known: $AB = 40$, $AM \\approx 39.0321$, $BM \\approx 16.0284$. By the <strong>Cosine Formula</strong>:</p>
+          $$\\cos\\angle BMA = \\frac{AM^2 + BM^2 - AB^2}{2(AM)(BM)} = \\frac{39.0321^2 + 16.0284^2 - 40^2}{2(39.0321)(16.0284)} \\approx 0.14419$$
+          $$\\angle BMA \\approx 81.7098^\\circ$$
+          <p>Hence the true height $BF$ of pyramid $ABCD$ is:</p>
+          $$BF = BM\\sin\\angle BMA \\approx 16.0284\\sin 81.7098^\\circ \\approx 15.8609\\text{ cm}$$
+        `,
+        titleB4: 'Step 4 · Volume of Pyramid $ABCD$',
+        badgeB4: 'Fig. 3(b) View',
+        bodyB4: `
+          <p>Multiplying $\\tfrac{1}{3}$ by the base area $\\text{Area}(\\triangle ACD)$ and perpendicular height $BF$:</p>
+          $$\\begin{aligned}
+          \\text{Volume of pyramid } ABCD &= \\frac{1}{3} \\times \\text{Area}(\\triangle ACD) \\times BF \\\\
+          &\\approx \\frac{1}{3} \\times 697.2360 \\times 15.8609 \\\\
+          &\\approx 3686.27\\text{ cm}^3
+          \\end{aligned}$$
+          <div class="p-3 rounded-xl bg-rose-50/90 border border-rose-200 text-rose-950 font-semibold">
+            $\\therefore$ The volume of the pyramid $ABCD$ is $\\mathbf{3690\\text{ cm}^3}$ (corr. to 3 sig. fig.).
+          </div>
+        `,
+        altMethodTitle: 'Alternative Method: Using $BN \\perp AC$ & Three Perpendiculars Theorem',
+        altMethodBody: `
+          <p>Drop $BN \\perp AC$ in face $\\triangle ABC$. Since $BF \\perp \\text{plane } ACD$, the Three Perpendiculars Theorem gives $FN \\perp AC$ in base $\\triangle ACD$.</p>
+          $$BN = BC\\sin\\angle ACB = 24\\sin 66.5913^\\circ \\approx 22.0246\\text{ cm}$$
+          $$AN = AB\\cos\\angle BAC = 40\\cos 33.4087^\\circ \\approx 33.3905\\text{ cm}$$
+          <p>In right-angled $\\triangle ANF$ (with $\\angle FAN = \\tfrac{1}{2}\\angle CAD = 24.5913^\\circ$):</p>
+          $$FN = AN\\tan 24.5913^\\circ \\approx 15.2812\\text{ cm}$$
+          <p>Finally, in right-angled $\\triangle BFN$:</p>
+          $$BF = \\sqrt{BN^2 - FN^2} = \\sqrt{22.0246^2 - 15.2812^2} \\approx 15.8609\\text{ cm} \\implies V \\approx 3690\\text{ cm}^3$$
+          <p class="text-xs text-violet-700">Tip: Tick <strong>Alt: $BN \\perp AC$</strong> under the 3D figure to visualize $BN$ and $FN$ directly inside the pyramid!</p>
+        `,
+        footerNote: 'Interactive Geometry Solution · All intermediate values computed to full floating-point precision.',
+        svgHeightLbl: 'Height BF',
+        svgTrueScale: 'Right angle at F'
+      },
+
+      tc: {
+        headerTitle: '五邊形摺疊與角錐體積互動解題室',
+        headerSubtitle: '2D / 3D 互動幾何動畫 · 完整 LaTeX 逐步詳解',
+        navPartA: '(a) 部 2D',
+        navPartB: '(b) 部 3D',
+        hideQ: '收起題目',
+        showQ: '顯示題目',
+        qBadge: '第 19 題（共 13 分）',
+        questionBody: `
+          <div class="space-y-2">
+            <p class="font-semibold text-slate-900">(a) 平面五邊形幾何與面積變化 <span class="text-slate-500 font-normal">（7 分）</span></p>
+            <p>在圖 3(a) 中，$ABCDB'$ 為一五邊形紙卡。已知 $AB = AB' = 40\\text{ cm}$、$BC = B'D = 24\\text{ cm}$ 及 $\\angle ABC = \\angle AB'D = 80^\\circ$。設 $105^\\circ \\le \\angle BCD \\le 145^\\circ$。</p>
+            <ul class="list-disc pl-5 space-y-1 text-slate-700">
+              <li><strong>(i)</strong> 求 $A$ 與 $C$ 之間的距離。</li>
+              <li><strong>(ii)</strong> 求 $\\angle ACB$。</li>
+              <li><strong>(iii)</strong> 當 $\\angle BCD$ 由 $105^\\circ$ 增加至 $145^\\circ$ 時，描述該紙卡的面積如何變化。試解釋你的答案。</li>
+            </ul>
+          </div>
+          <div class="space-y-2 border-t md:border-t-0 md:border-l border-slate-200 pt-3 md:pt-0 md:pl-4">
+            <p class="font-semibold text-slate-900">(b) 摺疊成立體角錐 <span class="text-slate-500 font-normal">（6 分）</span></p>
+            <p>設 $\\angle BCD = 132^\\circ$。將圖 3(a) 中的紙卡沿 $AC$ 及 $AD$ 摺起，使得 $AB$ 與 $AB'$ 拼合起來，形成如圖 3(b) 所示的角錐 $ABCD$。求角錐 $ABCD$ 的體積。</p>
+          </div>
+        `,
+        syncHintA: '← 點擊任一步驟卡片，左側圖 3(a) 將同步標示對應部分',
+        syncHintB: '← 點擊任一步驟卡片，左側圖 3(b) 將自動摺疊並切換最佳視角',
+        qaLabel1: '(a)(i) 部 · 距離 AC',
+        qaSub1: '精確值 $\\approx 42.925\\text{ cm}$',
+        qaLabel2: '(a)(ii) 部 · 角度 ∠ACB',
+        qaSub2: '精確值 $\\approx 66.591^\\circ$',
+        qaLabel3: '(a)(iii) 部 · 面積變化',
+        qaVal3: '先增加，後減少',
+        qaSub3: '$\\angle BCD \\approx 111.6^\\circ$ 達極大',
+        qaLabel4: '(b) 部 · 角錐體積',
+        qaSub4: '精確值 $\\approx 3686.3\\text{ cm}^3$',
+        partAHeading: '2D 五邊形幾何與面積變化分析',
+        partAMarks: '7 分 · 2D 互動幾何模擬',
+        studioATitle: '圖 3(a) · 精確比例五邊形',
+        focusAc: '(i) AC',
+        focusAcb: '(ii) ∠ACB',
+        focusArea: '(iii) 面積',
+        liveAreaLabel: '總面積',
+        peakBadge2D: '★ 極大面積 ($\\angle CAD = 90^\\circ$)',
+        animate: '自動播放',
+        pause: '暫停',
+        lblPresetsA: '預設角度：',
+        btnPresetMax: '111.6°（極大）',
+        btnPreset132: '132°（(b) 部）',
+        chartTitle: '紙卡總面積對 $\\angle BCD$ 曲線（可左右拖曳）',
+        trendInc: '遞增中',
+        trendMax: '極大值頂點',
+        trendDec: '遞減中',
+        titleA1: '(a)(i) 部 · 求 $A$ 與 $C$ 之間的距離',
+        badgeA1: '餘弦公式',
+        bodyA1: `
+          <p>考慮 $\\triangle ABC$，已知兩邊 $AB = 40\\text{ cm}$、$BC = 24\\text{ cm}$ 及其夾角 $\\angle ABC = 80^\\circ$。</p>
+          <p>在 $\\triangle ABC$ 中，運用<strong>餘弦公式</strong>：</p>
+          $$\\begin{aligned}
+          AC^2 &= AB^2 + BC^2 - 2(AB)(BC)\\cos\\angle ABC \\\\
+          &= 40^2 + 24^2 - 2(40)(24)\\cos 80^\\circ \\\\
+          &= 1600 + 576 - 1920\\cos 80^\\circ \\\\
+          &\\approx 1842.5955
+          \\end{aligned}$$
+          $$AC \\approx \\sqrt{1842.5955} \\approx 42.9255\\text{ cm}$$
+          <div class="p-3 rounded-xl bg-indigo-50/80 border border-indigo-200/80 text-indigo-950 font-semibold">
+            $\\therefore$ $A$ 與 $C$ 之間的距離為 $\\mathbf{42.9\\text{ cm}}$（準確至三位有效數字）。
+          </div>
+        `,
+        titleA2: '(a)(ii) 部 · 求 $\\angle ACB$',
+        badgeA2: '正弦公式',
+        bodyA2: `
+          <p>在 $\\triangle ABC$ 中，運用<strong>正弦公式</strong>：</p>
+          $$\\frac{\\sin\\angle ACB}{AB} = \\frac{\\sin\\angle ABC}{AC}$$
+          $$\\sin\\angle ACB = \\frac{40\\sin 80^\\circ}{42.9255} \\approx 0.91769$$
+          <p>由於 $AB = 40\\text{ cm} < AC \\approx 42.93\\text{ cm}$（且最大邊 $AC$ 對著 $\\angle ABC = 80^\\circ$），故 $\\angle ACB$ 必為銳角：</p>
+          $$\\angle ACB \\approx \\sin^{-1}(0.91769) \\approx 66.5913^\\circ$$
+          <div class="p-3 rounded-xl bg-violet-50/80 border border-violet-200/80 text-violet-950 font-semibold">
+            $\\therefore \\angle ACB = \\mathbf{66.6^\\circ}$（準確至三位有效數字）。
+          </div>
+        `,
+        titleA3: '(a)(iii) 部 · 描述並解釋紙卡面積的變化',
+        bodyA3: `
+          <p>由於 $AB = AB' = 40\\text{ cm}$、$BC = B'D = 24\\text{ cm}$ 及 $\\angle ABC = \\angle AB'D = 80^\\circ$，故 $\\triangle ABC \\cong \\triangle AB'D$（SAS）。因此：</p>
+          $$AC = AD \\approx 42.9255\\text{ cm} \\quad \\text{且} \\quad \\triangle ABC\\text{ 面積} = \\triangle AB'D\\text{ 面積} = \\tfrac{1}{2}(40)(24)\\sin 80^\\circ \\approx 472.71\\text{ cm}^2$$
+          <p>將五邊形分為兩個面積固定的側翼三角形及中央等腰三角形 $\\triangle ACD$：</p>
+          $$\\text{紙卡總面積} = 2\\,\\triangle ABC\\text{ 面積} + \\triangle ACD\\text{ 面積} = 960\\sin 80^\\circ + \\frac{1}{2}AC^2\\sin\\angle CAD$$
+          <p>因為 $\\triangle ACD$ 為等腰三角形（$AC = AD$），兩底角相等：$\\angle ACD = \\angle ADC = \\angle BCD - \\angle ACB$，所以：</p>
+          $$\\angle CAD = 180^\\circ - 2(\\angle BCD - \\angle ACB) \\approx 313.18^\\circ - 2\\angle BCD$$
+          <ul class="list-disc pl-5 space-y-1.5">
+            <li>當 $\\angle BCD = 105^\\circ$ 時，$\\angle CAD \\approx 103.2^\\circ$。</li>
+            <li>當 $\\angle BCD \\approx 111.6^\\circ$ 時，$\\angle CAD = 90^\\circ$（此時 $\\sin\\angle CAD = 1$，總面積達極大值 $\\approx 1866.7\\text{ cm}^2$）。</li>
+            <li>當 $\\angle BCD = 145^\\circ$ 時，$\\angle CAD \\approx 23.2^\\circ$。</li>
+          </ul>
+          <p>當 $\\angle BCD$ 由 $105^\\circ$ 增加至 $145^\\circ$ 時，$\\angle CAD$ 由 $103.2^\\circ$ 連續減少並經過 $90^\\circ$ 至 $23.2^\\circ$。因此 $\\sin\\angle CAD$ 先由 $\\sin 103.2^\\circ$ 增加至 $1$，再由 $1$ 減少至 $\\sin 23.2^\\circ$。</p>
+          <div class="p-3 rounded-xl bg-emerald-50/80 border border-emerald-200/80 text-emerald-950 font-semibold">
+            $\\therefore$ 該紙卡的面積<strong>先增加，後減少</strong>（在 $\\angle BCD \\approx 111.6^\\circ$ 時達至極大值）。
+          </div>
+        `,
+        partBHeading: '3D 剛性摺疊與角錐 $ABCD$ 的體積（$\\angle BCD = 132^\\circ$）',
+        partBMarks: '6 分 · 3D 互動摺紙模擬',
+        studioBTitle: '圖 3(b) · 3D 角錐摺疊視圖',
+        camFig3b: '圖 3(b)',
+        camIso: '3D 等角',
+        camSide: '剖面 △ABM',
+        camTop: '俯視',
+        lblFoldStatus: '摺疊進度',
+        lblHeightB: '角錐高 $BF$',
+        orbitHint: '拖曳旋轉 · 滾輪／雙指縮放',
+        btnFoldPlay: '摺起 / 展開',
+        btnFoldPause: '暫停',
+        lblToggleSym: '對稱平面 $\\triangle ABM$ 與高 $BF$',
+        lblToggleXray: '半透明透視',
+        lblToggleBN: '另解：$BN \\perp AC$',
+        crossSecTitle: '對稱平面剖面圖：$\\triangle ABM$（真實比例）',
+        titleB1: '步驟 1 · 求底面三角形 $\\triangle ACD$',
+        badgeB1: '俯視展開 (0%)',
+        bodyB1: `
+          <p>當 $\\angle BCD = 132^\\circ$ 時，設 $M$ 為 $CD$ 的中點。由於 $AC = AD$，故 $AM \\perp CD$。</p>
+          $$\\angle ACD = 132^\\circ - 66.5913^\\circ = 65.4087^\\circ, \\qquad \\angle CAD = 180^\\circ - 2(65.4087^\\circ) = 49.1826^\\circ$$
+          <p>在直角 $\\triangle AMC$ 中：</p>
+          $$CM = AC\\cos 65.4087^\\circ \\approx 17.8631\\text{ cm}, \\qquad AM = AC\\sin 65.4087^\\circ \\approx 39.0321\\text{ cm}$$
+          $$\\triangle ACD\\text{ 面積} = \\frac{1}{2}AC^2\\sin 49.1826^\\circ \\approx 697.2360\\text{ cm}^2$$
+        `,
+        titleB2: '步驟 2 · 求斜面 $\\triangle BCD$ 的中線 $BM$',
+        badgeB2: '3D 摺疊 (100%)',
+        bodyB2: `
+          <p>將 $AB$ 與 $AB'$ 拼合後，邊 $BC = 24\\text{ cm}$ 與 $BD = B'D = 24\\text{ cm}$ 組成等腰三角形 $\\triangle BCD$。</p>
+          <p>因 $M$ 為 $CD$ 的中點，故 $BM \\perp CD$。在直角 $\\triangle BMC$ 中，由畢氏定理得：</p>
+          $$BM = \\sqrt{BC^2 - CM^2} = \\sqrt{24^2 - 17.8631^2} \\approx \\sqrt{256.9098} \\approx 16.0284\\text{ cm}$$
+        `,
+        titleB3: '步驟 3 · 在對稱平面 $\\triangle ABM$ 中求真實高度 $BF$',
+        badgeB3: '剖面 $\\triangle ABM$',
+        bodyB3: `
+          <p>由於 $CD \\perp AM$ 且 $CD \\perp BM$，故直線 $CD \\perp$ 平面 $ABM$，從而平面 $ABM \\perp$ 底面 $ACD$。因此由 $B$ 向底面 $ACD$ 所作垂線的垂足 $F$ 必位於 $AM$ 上。</p>
+          <p>在 $\\triangle ABM$ 中，三邊皆已知：$AB = 40$、$AM \\approx 39.0321$、$BM \\approx 16.0284$。運用<strong>餘弦公式</strong>：</p>
+          $$\\cos\\angle BMA = \\frac{AM^2 + BM^2 - AB^2}{2(AM)(BM)} = \\frac{39.0321^2 + 16.0284^2 - 40^2}{2(39.0321)(16.0284)} \\approx 0.14419$$
+          $$\\angle BMA \\approx 81.7098^\\circ$$
+          <p>因此，角錐 $ABCD$ 的垂直高度 $BF$ 為：</p>
+          $$BF = BM\\sin\\angle BMA \\approx 16.0284\\sin 81.7098^\\circ \\approx 15.8609\\text{ cm}$$
+        `,
+        titleB4: '步驟 4 · 求角錐 $ABCD$ 的體積',
+        badgeB4: '圖 3(b) 視角',
+        bodyB4: `
+          <p>代入角錐體積公式（$\\tfrac{1}{3} \\times \\text{底面積} \\times \\text{高}$）：</p>
+          $$\\begin{aligned}
+          \\text{角錐 } ABCD\\text{ 的體積} &= \\frac{1}{3} \\times \\triangle ACD\\text{ 面積} \\times BF \\\\
+          &\\approx \\frac{1}{3} \\times 697.2360 \\times 15.8609 \\\\
+          &\\approx 3686.27\\text{ cm}^3
+          \\end{aligned}$$
+          <div class="p-3 rounded-xl bg-rose-50/90 border border-rose-200 text-rose-950 font-semibold">
+            $\\therefore$ 角錐 $ABCD$ 的體積為 $\\mathbf{3690\\text{ cm}^3}$（準確至三位有效數字）。
+          </div>
+        `,
+        altMethodTitle: '另解：利用 $BN \\perp AC$ 及三垂線定理',
+        altMethodBody: `
+          <p>在側面 $\\triangle ABC$ 中作 $BN \\perp AC$。因為 $BF \\perp \\text{底面 } ACD$，由三垂線定理可知在底面中有 $FN \\perp AC$。</p>
+          $$BN = BC\\sin\\angle ACB = 24\\sin 66.5913^\\circ \\approx 22.0246\\text{ cm}$$
+          $$AN = AB\\cos\\angle BAC = 40\\cos 33.4087^\\circ \\approx 33.3905\\text{ cm}$$
+          <p>在直角 $\\triangle ANF$ 中（$\\angle FAN = \\tfrac{1}{2}\\angle CAD = 24.5913^\\circ$）：</p>
+          $$FN = AN\\tan 24.5913^\\circ \\approx 15.2812\\text{ cm}$$
+          <p>最後在直角 $\\triangle BFN$ 中：</p>
+          $$BF = \\sqrt{BN^2 - FN^2} = \\sqrt{22.0246^2 - 15.2812^2} \\approx 15.8609\\text{ cm} \\implies V \\approx 3690\\text{ cm}^3$$
+          <p class="text-xs text-violet-700">提示：勾選左側 3D 圖下方的「<strong>另解：$BN \\perp AC$</strong>」即可在立體角錐內直接顯示線段 $BN$ 與 $FN$！</p>
+        `,
+        footerNote: '互動幾何詳解系統 · 所有中間步驟均採用完整浮點精度計算。',
+        svgHeightLbl: '角錐高 BF',
+        svgTrueScale: 'F 為直角垂足'
+      }
+    };
+
+    // =========================================================================
+    // 3. APPLICATION STATE
+    // =========================================================================
+    let currentLang = 'en';
+    let currentBcd = 120.0;
+    let currentFocusA = 'ac'; // 'ac' | 'acb' | 'area'
+    let sweepPlaying = false;
+    let sweepDir = 1;
+    let lastFrameTs = null;
+
+    // Part (b) 3D Folding State
+    let foldProgress = 1.0; // 0 = flat net, 1 = fully folded pyramid
+    let foldTarget = null;  // Smooth target when clicking step cards
+    let foldPlaying = false;
+    let foldDir = -1;
+    let currentStepB = 4;
+
+    // =========================================================================
+    // 4. UI HELPERS & BILINGUAL SWITCHING
+    // =========================================================================
+    function setText(id, text) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+
+    function setHtml(id, html) {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = html;
+    }
+
+    function typesetMath() {
+      if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+        window.MathJax.typesetPromise().catch(() => {});
+      }
+    }
+
+    function scrollToSection(id) {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function toggleQuestionPanel() {
+      const panel = document.getElementById('questionPanel');
+      const btn = document.getElementById('btnToggleQ');
+      if (!panel) return;
+      const isHidden = panel.classList.toggle('hidden');
+      const t = I18N[currentLang];
+      if (btn) btn.textContent = isHidden ? t.showQ : t.hideQ;
+    }
+
+    function toggleAltMethod() {
+      const body = document.getElementById('altMethodBody');
+      const icon = document.getElementById('iconAltChevron');
+      if (!body) return;
+      const nowHidden = body.classList.toggle('hidden');
+      if (icon) icon.style.transform = nowHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+      if (!nowHidden) {
+        const chk = document.getElementById('toggleAltBN');
+        if (chk) {
+          chk.checked = true;
+          updateHelpers3D();
+        }
+        typesetMath();
+      }
+    }
+
+    function jumpToStep(part, key) {
+      if (part === 'a') {
+        setPartAFocus(key);
+        const cardMap = { ac: 'cardA1', acb: 'cardA2', area: 'cardA3' };
+        scrollToSection(cardMap[key] || 'sectionPartA');
+      } else {
+        focusStepB(key);
+        scrollToSection('cardB' + key);
+      }
+    }
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      const btnEn = document.getElementById('langBtnEn');
+      const btnTc = document.getElementById('langBtnTc');
+      if (lang === 'en') {
+        btnEn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition-all';
+        btnTc.className = 'px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all';
+      } else {
+        btnTc.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition-all';
+        btnEn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all';
+      }
+      applyLanguage();
+    }
+
+    function applyLanguage() {
+      const t = I18N[currentLang];
+      const qPanel = document.getElementById('questionPanel');
+      const qHidden = qPanel && qPanel.classList.contains('hidden');
+
+      setText('headerTitle', t.headerTitle);
+      setText('headerSubtitle', t.headerSubtitle);
+      setText('navPartA', t.navPartA);
+      setText('navPartB', t.navPartB);
+      setText('btnToggleQ', qHidden ? t.showQ : t.hideQ);
+
+      setText('qBadge', t.qBadge);
+      setHtml('questionBody', t.questionBody);
+      setText('syncHintA', t.syncHintA);
+      setText('syncHintB', t.syncHintB);
+
+      setText('qaLabel1', t.qaLabel1);
+      setHtml('qaSub1', t.qaSub1);
+      setText('qaLabel2', t.qaLabel2);
+      setHtml('qaSub2', t.qaSub2);
+      setText('qaLabel3', t.qaLabel3);
+      setText('qaVal3', t.qaVal3);
+      setHtml('qaSub3', t.qaSub3);
+      setText('qaLabel4', t.qaLabel4);
+      setHtml('qaSub4', t.qaSub4);
+
+      setText('partAHeading', t.partAHeading);
+      setText('partAMarks', t.partAMarks);
+      setText('studioATitle', t.studioATitle);
+      setText('focusBtnAc', t.focusAc);
+      setText('focusBtnAcb', t.focusAcb);
+      setText('focusBtnArea', t.focusArea);
+      setText('liveAreaLabel', t.liveAreaLabel);
+      setHtml('peakBadge2D', t.peakBadge2D);
+      setText('txtSweepPlay', sweepPlaying ? t.pause : t.animate);
+      setText('lblPresetsA', t.lblPresetsA);
+      setText('btnPresetMax', t.btnPresetMax);
+      setText('btnPreset132', t.btnPreset132);
+      setHtml('chartTitle', t.chartTitle);
+
+      setHtml('titleA1', t.titleA1);
+      setText('badgeA1', t.badgeA1);
+      setHtml('bodyA1', t.bodyA1);
+      setHtml('titleA2', t.titleA2);
+      setText('badgeA2', t.badgeA2);
+      setHtml('bodyA2', t.bodyA2);
+      setHtml('titleA3', t.titleA3);
+      setHtml('bodyA3', t.bodyA3);
+
+      setHtml('partBHeading', t.partBHeading);
+      setText('partBMarks', t.partBMarks);
+      setText('studioBTitle', t.studioBTitle);
+      setText('camBtnFig3b', t.camFig3b);
+      setText('camBtnIso', t.camIso);
+      setText('camBtnSide', t.camSide);
+      setText('camBtnTop', t.camTop);
+      setText('lblFoldStatus', t.lblFoldStatus);
+      setHtml('lblHeightB', t.lblHeightB);
+      setText('orbitHint', t.orbitHint);
+      setText('txtFoldPlay', foldPlaying ? t.btnFoldPause : t.btnFoldPlay);
+      setHtml('lblToggleSym', t.lblToggleSym);
+      setText('lblToggleXray', t.lblToggleXray);
+      setHtml('lblToggleBN', t.lblToggleBN);
+      setHtml('crossSecTitle', t.crossSecTitle);
+
+      setHtml('titleB1', t.titleB1);
+      setText('badgeB1', t.badgeB1);
+      setHtml('bodyB1', t.bodyB1);
+      setHtml('titleB2', t.titleB2);
+      setText('badgeB2', t.badgeB2);
+      setHtml('bodyB2', t.bodyB2);
+      setHtml('titleB3', t.titleB3);
+      setHtml('badgeB3', t.badgeB3);
+      setHtml('bodyB3', t.bodyB3);
+      setHtml('titleB4', t.titleB4);
+      setText('badgeB4', t.badgeB4);
+      setHtml('bodyB4', t.bodyB4);
+
+      setHtml('altMethodTitle', t.altMethodTitle);
+      setHtml('altMethodBody', t.altMethodBody);
+      setText('footerNote', t.footerNote);
+
+      renderPartACanvas();
+      renderAreaChart();
+      renderCrossSectionSVG();
+      typesetMath();
+    }
+
+    // =========================================================================
+    // 5. PART (a) INTERACTIVE 2D PENTAGON & AREA VARIATION CHART
+    // =========================================================================
+    function setPartAFocus(mode) {
+      currentFocusA = mode;
+      const btnIds = { ac: 'focusBtnAc', acb: 'focusBtnAcb', area: 'focusBtnArea' };
+      const cardIds = { ac: 'cardA1', acb: 'cardA2', area: 'cardA3' };
+
+      ['ac', 'acb', 'area'].forEach((k) => {
+        const b = document.getElementById(btnIds[k]);
+        const c = document.getElementById(cardIds[k]);
+        if (b) {
+          b.className = k === mode
+            ? 'px-2.5 py-1 rounded-md bg-indigo-600 text-white transition-all'
+            : 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition-all';
+        }
+        if (c) c.classList.toggle('active-card', k === mode);
+      });
+
+      renderPartACanvas();
+    }
+
+    function onBcdSliderInput(val) {
+      sweepPlaying = false;
+      updateSweepButtonUI();
+      currentBcd = Math.max(105, Math.min(145, parseFloat(val)));
+      renderPartACanvas();
+      renderAreaChart();
+    }
+
+    function setBcdAngle(deg) {
+      sweepPlaying = false;
+      updateSweepButtonUI();
+      currentBcd = Math.max(105, Math.min(145, deg));
+      const slider = document.getElementById('bcdSlider');
+      if (slider) slider.value = currentBcd.toFixed(1);
+      renderPartACanvas();
+      renderAreaChart();
+    }
+
+    function toggleSweepAnimation() {
+      sweepPlaying = !sweepPlaying;
+      updateSweepButtonUI();
+    }
+
+    function updateSweepButtonUI() {
+      const t = I18N[currentLang];
+      setText('txtSweepPlay', sweepPlaying ? t.pause : t.animate);
+      const icon = document.getElementById('iconSweepPlay');
+      if (icon) {
+        icon.innerHTML = sweepPlaying
+          ? '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>'
+          : '<path d="M8 5v14l11-7z"/>';
+      }
+    }
+
+    // Resize canvas crisply for HiDPI / Retina displays
+    function prepCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(10, Math.round(rect.width));
+      const h = Math.max(10, Math.round(rect.height));
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function renderPartACanvas() {
+      const canvas = document.getElementById('pentagonCanvas');
+      if (!canvas) return;
+      const { ctx, w, h } = prepCanvas(canvas);
+      ctx.clearRect(0, 0, w, h);
+
+      const data = evalPentagon(currentBcd);
+      const halfCad = data.cadRad / 2;
+
+      // Update live telemetry overlay
+      setText('liveBcdVal', data.bcdDeg.toFixed(1) + '°');
+      setText('liveCadVal', data.cadDeg.toFixed(1) + '°');
+      setText('liveAreaVal', data.totalArea.toFixed(1) + ' cm²');
+      setText('bcdSliderReadout', data.bcdDeg.toFixed(1) + '°');
+
+      const peakBadge = document.getElementById('peakBadge2D');
+      if (peakBadge) {
+        peakBadge.classList.toggle('hidden', Math.abs(data.cadDeg - 90) > 1.2);
+      }
+
+      // Compute exact 2D vertices in mathematical coordinates (A at origin, downward is +y)
+      const A = { x: 0, y: 0 };
+      const C = { x: -AC * Math.sin(halfCad), y: AC * Math.cos(halfCad) };
+      const D = { x:  AC * Math.sin(halfCad), y: AC * Math.cos(halfCad) };
+
+      const angB = halfCad + ANGLE_BAC_RAD;
+      const B  = { x: -AB * Math.sin(angB), y: AB * Math.cos(angB) };
+      const Bp = { x:  AB * Math.sin(angB), y: AB * Math.cos(angB) };
+
+      // Fit symmetrically inside viewport with generous padding
+      const pts = [A, B, C, D, Bp];
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      pts.forEach((p) => {
+        if (p.x < minX) minX = p.x;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+      });
+      // Keep scale stable across the full sweep [105°, 145°] so motion feels physical
+      const stableHalfSpanX = 46;
+      const stableMinY = -6;
+      const stableMaxY = 47;
+      const padX = 36, padTop = 30, padBot = 28;
+      const scale = Math.min(
+        (w - padX * 2) / (stableHalfSpanX * 2),
+        (h - padTop - padBot) / (stableMaxY - stableMinY)
+      );
+      const cx = w * 0.54;
+      const cy = padTop + (-stableMinY) * scale;
+      const toPx = (p) => ({ x: cx + p.x * scale, y: cy + p.y * scale });
+
+      const pA = toPx(A), pB = toPx(B), pC = toPx(C), pD = toPx(D), pBp = toPx(Bp);
+
+      // 1. Fill triangles according to focus mode
+      const fillTri = (u, v, q, fillStyle) => {
+        ctx.beginPath();
+        ctx.moveTo(u.x, u.y);
+        ctx.lineTo(v.x, v.y);
+        ctx.lineTo(q.x, q.y);
+        ctx.closePath();
+        ctx.fillStyle = fillStyle;
+        ctx.fill();
+      };
+
+      const isNearPeak = Math.abs(data.cadDeg - 90) <= 1.2;
+      if (currentFocusA === 'area') {
+        fillTri(pA, pB, pC, 'rgba(99, 102, 241, 0.14)');
+        fillTri(pA, pD, pBp, 'rgba(99, 102, 241, 0.14)');
+        fillTri(pA, pC, pD, isNearPeak ? 'rgba(245, 158, 11, 0.28)' : 'rgba(16, 185, 129, 0.22)');
+      } else {
+        fillTri(pA, pB, pC, 'rgba(99, 102, 241, 0.18)');
+        fillTri(pA, pD, pBp, 'rgba(148, 163, 184, 0.08)');
+        fillTri(pA, pC, pD, 'rgba(16, 185, 129, 0.09)');
+      }
+
+      // 2. Dashed diagonals AC and AD
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = currentFocusA === 'ac' ? 2.8 : 1.8;
+      ctx.strokeStyle = currentFocusA === 'ac' ? '#4f46e5' : '#64748b';
+      ctx.beginPath();
+      ctx.moveTo(pA.x, pA.y); ctx.lineTo(pC.x, pC.y);
+      ctx.stroke();
+
+      ctx.lineWidth = currentFocusA === 'area' ? 2.2 : 1.5;
+      ctx.strokeStyle = currentFocusA === 'area' ? '#059669' : '#94a3b8';
+      ctx.beginPath();
+      ctx.moveTo(pA.x, pA.y); ctx.lineTo(pD.x, pD.y);
+      ctx.stroke();
+      ctx.restore();
+
+      // 3. Outer Pentagon Perimeter
+      ctx.beginPath();
+      ctx.moveTo(pA.x, pA.y);
+      ctx.lineTo(pB.x, pB.y);
+      ctx.lineTo(pC.x, pC.y);
+      ctx.lineTo(pD.x, pD.y);
+      ctx.lineTo(pBp.x, pBp.y);
+      ctx.closePath();
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      // Helper to draw angle arc between two rays from vertex V
+      function drawAngleArc(v, p1, p2, radius, color, fillAlpha, labelText) {
+        let a1 = Math.atan2(p1.y - v.y, p1.x - v.x);
+        let a2 = Math.atan2(p2.y - v.y, p2.x - v.x);
+        let diff = a2 - a1;
+        while (diff <= -Math.PI) diff += 2 * Math.PI;
+        while (diff > Math.PI) diff -= 2 * Math.PI;
+        const anticlockwise = diff < 0;
+
+        ctx.beginPath();
+        ctx.moveTo(v.x, v.y);
+        ctx.arc(v.x, v.y, radius, a1, a2, anticlockwise);
+        ctx.closePath();
+        ctx.fillStyle = fillAlpha;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(v.x, v.y, radius, a1, a2, anticlockwise);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        if (labelText) {
+          const mid = a1 + diff / 2;
+          const lr = radius + 16;
+          ctx.font = '700 11px Inter, sans-serif';
+          ctx.fillStyle = color;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(labelText, v.x + lr * Math.cos(mid), v.y + lr * Math.sin(mid));
+        }
+      }
+
+      // 4. Contextual Angle Markers
+      drawAngleArc(pB, pA, pC, 20, '#4f46e5', 'rgba(79, 70, 229, 0.14)', '80°');
+
+      if (currentFocusA === 'acb') {
+        drawAngleArc(pC, pB, pA, 26, '#7c3aed', 'rgba(124, 58, 237, 0.22)', '66.6°');
+      }
+      if (currentFocusA === 'area') {
+        const cadCol = isNearPeak ? '#d97706' : '#059669';
+        const cadFill = isNearPeak ? 'rgba(245, 158, 11, 0.28)' : 'rgba(16, 185, 129, 0.22)';
+        drawAngleArc(pA, pC, pD, 28, cadCol, cadFill, data.cadDeg.toFixed(1) + '°');
+        drawAngleArc(pC, pB, pD, 22, '#4f46e5', 'rgba(79, 70, 229, 0.12)', data.bcdDeg.toFixed(0) + '°');
+      }
+
+      // 5. Edge Length Annotations
+      function drawEdgeTag(u, v, text, color, offsetDist) {
+        const mx = (u.x + v.x) / 2;
+        const my = (u.y + v.y) / 2;
+        const dx = v.x - u.x, dy = v.y - u.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        const tx = mx + nx * offsetDist;
+        const ty = my + ny * offsetDist;
+        ctx.font = '700 11px Inter, sans-serif';
+        const tw = ctx.measureText(text).width + 10;
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.beginPath();
+        ctx.roundRect(tx - tw / 2, ty - 9, tw, 18, 6);
+        ctx.fill();
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, tx, ty);
+      }
+
+      drawEdgeTag(pA, pB, '40 cm', '#334155', 14);
+      drawEdgeTag(pB, pC, '24 cm', '#334155', 14);
+      drawEdgeTag(pA, pC, currentFocusA === 'ac' ? 'AC ≈ 42.9 cm' : '42.9', '#4f46e5', currentFocusA === 'ac' ? -15 : 12);
+
+      // 6. Vertices & Labels
+      const vertices = [
+        { p: pA,  lbl: 'A',  dx: 0,   dy: -15 },
+        { p: pB,  lbl: 'B',  dx: -16, dy: 0   },
+        { p: pC,  lbl: 'C',  dx: -12, dy: 16  },
+        { p: pD,  lbl: 'D',  dx: 12,  dy: 16  },
+        { p: pBp, lbl: "B'", dx: 17,  dy: 0   }
+      ];
+      vertices.forEach((v) => {
+        ctx.beginPath();
+        ctx.arc(v.p.x, v.p.y, 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = '#1e293b';
+        ctx.stroke();
+
+        ctx.font = '800 13px Inter, sans-serif';
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(v.lbl, v.p.x + v.dx, v.p.y + v.dy);
+      });
+    }
+
+    // Area vs ∠BCD Interactive Graph
+    const CHART_PAD = { left: 46, right: 16, top: 14, bottom: 24 };
+    let chartDragging = false;
+
+    function renderAreaChart() {
+      const canvas = document.getElementById('areaChartCanvas');
+      if (!canvas) return;
+      const { ctx, w, h } = prepCanvas(canvas);
+      ctx.clearRect(0, 0, w, h);
+
+      const minAng = 105, maxAng = 145;
+      const minArea = 1260, maxArea = 1920;
+      const plotW = w - CHART_PAD.left - CHART_PAD.right;
+      const plotH = h - CHART_PAD.top - CHART_PAD.bottom;
+
+      const xOf = (deg) => CHART_PAD.left + ((deg - minAng) / (maxAng - minAng)) * plotW;
+      const yOf = (area) => CHART_PAD.top + (1 - (area - minArea) / (maxArea - minArea)) * plotH;
+
+      // Horizontal Gridlines
+      ctx.strokeStyle = '#f1f5f9';
+      ctx.lineWidth = 1;
+      [1300, 1500, 1700, 1900].forEach((val) => {
+        const y = yOf(val);
+        ctx.beginPath();
+        ctx.moveTo(CHART_PAD.left, y);
+        ctx.lineTo(w - CHART_PAD.right, y);
+        ctx.stroke();
+
+        ctx.font = '600 10px Inter, sans-serif';
+        ctx.fillStyle = '#94a3b8';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(val.toString(), CHART_PAD.left - 6, y);
+      });
+
+      // X-axis Ticks
+      [105, 115, 125, 135, 145].forEach((deg) => {
+        const x = xOf(deg);
+        ctx.font = '600 10px Inter, sans-serif';
+        ctx.fillStyle = '#94a3b8';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(deg + '°', x, h - CHART_PAD.bottom + 6);
+      });
+
+      // Vertical dashed line at Peak (111.59°)
+      const peakX = xOf(PEAK_BCD_DEG);
+      const peakY = yOf(MAX_TOTAL_AREA);
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(peakX, peakY);
+      ctx.lineTo(peakX, h - CHART_PAD.bottom);
+      ctx.stroke();
+      ctx.restore();
+
+      // Area under curve gradient
+      const grad = ctx.createLinearGradient(0, CHART_PAD.top, 0, h - CHART_PAD.bottom);
+      grad.addColorStop(0, 'rgba(16, 185, 129, 0.22)');
+      grad.addColorStop(1, 'rgba(16, 185, 129, 0.01)');
+
+      ctx.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const deg = minAng + (i / 80) * (maxAng - minAng);
+        const pt = evalPentagon(deg);
+        const x = xOf(deg), y = yOf(pt.totalArea);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.lineTo(xOf(maxAng), h - CHART_PAD.bottom);
+      ctx.lineTo(xOf(minAng), h - CHART_PAD.bottom);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Main Curve Stroke (Amber up to peak, Emerald after peak)
+      ctx.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const deg = minAng + (i / 80) * (maxAng - minAng);
+        const pt = evalPentagon(deg);
+        const x = xOf(deg), y = yOf(pt.totalArea);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = '#059669';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      // Peak Dot
+      ctx.beginPath();
+      ctx.arc(peakX, peakY, 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fill();
+      ctx.font = '700 10px Inter, sans-serif';
+      ctx.fillStyle = '#b45309';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('Max 1867', peakX + 5, peakY - 1);
+
+      // Current Interactive Marker
+      const cur = evalPentagon(currentBcd);
+      const curX = xOf(currentBcd);
+      const curY = yOf(cur.totalArea);
+
+      ctx.strokeStyle = 'rgba(79, 70, 229, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(curX, CHART_PAD.top);
+      ctx.lineTo(curX, h - CHART_PAD.bottom);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(curX, curY, 6, 0, Math.PI * 2);
+      ctx.fillStyle = '#4f46e5';
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      // Trend Badge Update
+      const t = I18N[currentLang];
+      const badge = document.getElementById('chartTrendBadge');
+      if (badge) {
+        if (Math.abs(currentBcd - PEAK_BCD_DEG) < 0.8) {
+          badge.textContent = t.trendMax;
+          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800';
+        } else if (currentBcd < PEAK_BCD_DEG) {
+          badge.textContent = '↗ ' + t.trendInc;
+          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700';
+        } else {
+          badge.textContent = '↘ ' + t.trendDec;
+          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-rose-50 text-rose-700';
+        }
+      }
+    }
+
+    function initAreaChartInteraction() {
+      const canvas = document.getElementById('areaChartCanvas');
+      if (!canvas) return;
+      const scrubFromClientX = (clientX) => {
+        const rect = canvas.getBoundingClientRect();
+        const plotW = rect.width - CHART_PAD.left - CHART_PAD.right;
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left - CHART_PAD.left) / plotW));
+        setBcdAngle(105 + ratio * 40);
+      };
+
+      canvas.addEventListener('pointerdown', (e) => {
+        chartDragging = true;
+        canvas.setPointerCapture(e.pointerId);
+        scrubFromClientX(e.clientX);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (chartDragging) scrubFromClientX(e.clientX);
+      });
+      canvas.addEventListener('pointerup', () => { chartDragging = false; });
+      canvas.addEventListener('pointercancel', () => { chartDragging = false; });
+    }
+
+    // =========================================================================
+    // 6. PART (b) 2D CROSS-SECTION SVG (TRUE-SCALE △ABM)
+    // =========================================================================
+    function renderCrossSectionSVG() {
+      const svg = document.getElementById('crossSectionSvg');
+      if (!svg) return;
+      const t = I18N[currentLang];
+
+      // True-scale coordinates: A at (0, 0), M at (AM_B, 0), F at (AF_B, 0), B at (AF_B, -BF_B)
+      const scale = 7.4;
+      const ox = 48;
+      const oy = 128;
+      const pA = { x: ox, y: oy };
+      const pM = { x: ox + AM_B * scale, y: oy };
+      const pF = { x: ox + AF_B * scale, y: oy };
+      const pB = { x: ox + AF_B * scale, y: oy - BF_B * scale };
+
+      svg.innerHTML = `
+        <!-- Filled △ABM -->
+        <polygon points="${pA.x},${pA.y} ${pM.x},${pM.y} ${pB.x},${pB.y}"
+                 fill="rgba(245, 158, 11, 0.14)" stroke="#d97706" stroke-width="2" stroke-linejoin="round" />
+
+        <!-- Perpendicular Height BF -->
+        <line x1="${pB.x}" y1="${pB.y}" x2="${pF.x}" y2="${pF.y}"
+              stroke="#e11d48" stroke-width="2.5" stroke-dasharray="5,3" />
+
+        <!-- Right-Angle Symbol at F -->
+        <polyline points="${pF.x - 9},${pF.y} ${pF.x - 9},${pF.y - 9} ${pF.x},${pF.y - 9}"
+                  fill="none" stroke="#e11d48" stroke-width="1.6" />
+
+        <!-- Angle Arc at M (81.7°) -->
+        <path d="M ${pM.x - 16},${pM.y} A 16,16 0 0,1 ${pM.x - 16 * Math.cos(ANGLE_BMA_RAD)},${pM.y - 16 * Math.sin(ANGLE_BMA_RAD)}"
+              fill="none" stroke="#4f46e5" stroke-width="1.8" />
+        <text x="${pM.x - 24}" y="${pM.y - 15}" font-size="10" font-weight="700" fill="#4f46e5" text-anchor="end">81.7°</text>
+
+        <!-- Edge Labels -->
+        <text x="${(pA.x + pB.x) / 2 - 14}" y="${(pA.y + pB.y) / 2 - 8}" font-size="11" font-weight="700" fill="#1e293b" text-anchor="middle">AB = 40</text>
+        <text x="${(pA.x + pM.x) / 2}" y="${oy + 18}" font-size="11" font-weight="700" fill="#059669" text-anchor="middle">AM ≈ 39.03 cm</text>
+        <text x="${(pB.x + pM.x) / 2 + 28}" y="${(pB.y + pM.y) / 2 + 2}" font-size="11" font-weight="700" fill="#4f46e5" text-anchor="start">BM ≈ 16.03</text>
+        <text x="${pF.x - 8}" y="${(pB.y + pF.y) / 2 + 3}" font-size="11" font-weight="800" fill="#e11d48" text-anchor="end">${t.svgHeightLbl} ≈ 15.86</text>
+
+        <!-- Vertices -->
+        <circle cx="${pA.x}" cy="${pA.y}" r="4" fill="#fff" stroke="#0f172a" stroke-width="2" />
+        <circle cx="${pM.x}" cy="${pM.y}" r="4" fill="#fff" stroke="#059669" stroke-width="2" />
+        <circle cx="${pF.x}" cy="${pF.y}" r="3.8" fill="#e11d48" stroke="#fff" stroke-width="1.5" />
+        <circle cx="${pB.x}" cy="${pB.y}" r="4.5" fill="#fff" stroke="#4f46e5" stroke-width="2.2" />
+
+        <!-- Vertex Letters -->
+        <text x="${pA.x - 14}" y="${pA.y + 4}" font-size="13" font-weight="800" fill="#0f172a" text-anchor="middle">A</text>
+        <text x="${pM.x + 14}" y="${pM.y + 4}" font-size="13" font-weight="800" fill="#059669" text-anchor="middle">M</text>
+        <text x="${pF.x - 2}" y="${pF.y + 16}" font-size="12" font-weight="800" fill="#e11d48" text-anchor="middle">F</text>
+        <text x="${pB.x}" y="${pB.y - 10}" font-size="13" font-weight="800" fill="#4f46e5" text-anchor="middle">B</text>
+      `;
+    }
+
+    // =========================================================================
+    // 7. PART (b) 3D RIGID-ORIGAMI PYRAMID ENGINE (WEBGL + 2D CANVAS FALLBACK)
+    // =========================================================================
+    // Scale 10 cm -> 1 world unit for clean camera clipping
+    const S3D = 0.1;
+    const CENTER_X = (AM_B * 0.56) * S3D;
+
+    // Base Triangle Vertices (lying on y = 0, A on left -X, C front-right +Z, D back-right -Z)
+    const V3_A = new THREE.Vector3(-CENTER_X, 0, 0);
+    const V3_M = new THREE.Vector3(AM_B * S3D - CENTER_X, 0, 0);
+    const V3_C = new THREE.Vector3(AM_B * S3D - CENTER_X, 0,  CM_B * S3D);
+    const V3_D = new THREE.Vector3(AM_B * S3D - CENTER_X, 0, -CM_B * S3D);
+    const V3_F = new THREE.Vector3(AF_B * S3D - CENTER_X, 0, 0);
+
+    // Hinge axis AC & AD unit vectors and perpendicular foot points N, N'
+    const U_AC = new THREE.Vector3().subVectors(V3_C, V3_A).normalize();
+    const U_AD = new THREE.Vector3().subVectors(V3_D, V3_A).normalize();
+    const V3_N  = V3_A.clone().addScaledVector(U_AC, AN_B * S3D);
+    const V3_Np = V3_A.clone().addScaledVector(U_AD, AN_B * S3D);
+
+    // Outward horizontal normals to AC and AD in plane y = 0
+    const OUT_AC = new THREE.Vector3(-Math.sin(HALF_CAD_B_RAD), 0,  Math.cos(HALF_CAD_B_RAD));
+    const OUT_AD = new THREE.Vector3(-Math.sin(HALF_CAD_B_RAD), 0, -Math.cos(HALF_CAD_B_RAD));
+    const UP_Y   = new THREE.Vector3(0, 1, 0);
+
+    // Compute exact rigid-origami positions of B and B' for fold progress t in [0, 1]
+    function getFoldedTips(t) {
+      const phi = t * DIHEDRAL_MAX_RAD;
+      const r = BN_B * S3D;
+      const B = V3_N.clone()
+        .addScaledVector(OUT_AC, r * Math.cos(phi))
+        .addScaledVector(UP_Y,   r * Math.sin(phi));
+      const Bp = V3_Np.clone()
+        .addScaledVector(OUT_AD, r * Math.cos(phi))
+        .addScaledVector(UP_Y,   r * Math.sin(phi));
+      return { B, Bp };
+    }
+
+    // Spherical Orbit Camera State (smoothly interpolated)
+    const camState = {
+      theta: 0.48,  // Azimuth around Y
+      phi: 1.12,    // Polar angle from +Y
+      radius: 7.4,
+      targetTheta: 0.48,
+      targetPhi: 1.12,
+      targetRadius: 7.4,
+      lookAt: new THREE.Vector3(0.05, 0.55, 0)
+    };
+
+    const CAMERA_PRESETS = {
+      fig3b: { theta: 0.46, phi: 1.18, radius: 7.2 },
+      iso:   { theta: 0.88, phi: 0.96, radius: 7.6 },
+      side:  { theta: 0.00, phi: 1.50, radius: 7.2 },
+      top:   { theta: 0.00, phi: 0.08, radius: 8.8 }
+    };
+
+    let useWebGL = false;
+    let scene3D, camera3D, renderer3D, fallbackCanvas3D;
+    let meshBaseACD, meshFlapABC, meshFlapABD, meshBackBCD, meshSymABM;
+    let edgesGroup, symGroup, altBNGroup;
+    let lineBM, lineBF, lineAM, lineBN, lineFN;
+    let labelEls = {};
+
+    function hasWebGLSupport() {
+      try {
+        const testCanvas = document.createElement('canvas');
+        return !!(window.WebGLRenderingContext && (
+          testCanvas.getContext('webgl2') ||
+          testCanvas.getContext('webgl') ||
+          testCanvas.getContext('experimental-webgl')
+        ));
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function createLabelElements() {
+      const host = document.getElementById('labels3D');
+      if (!host) return;
+      host.innerHTML = '';
+      const defs = [
+        { key: 'A',  text: 'A',  cls: 'bg-slate-900 text-white' },
+        { key: 'B',  text: 'B',  cls: 'bg-indigo-600 text-white' },
+        { key: 'Bp', text: "B'", cls: 'bg-indigo-500 text-white' },
+        { key: 'C',  text: 'C',  cls: 'bg-emerald-700 text-white' },
+        { key: 'D',  text: 'D',  cls: 'bg-emerald-700 text-white' },
+        { key: 'M',  text: 'M',  cls: 'bg-amber-500 text-white' },
+        { key: 'F',  text: 'F',  cls: 'bg-rose-600 text-white' },
+        { key: 'N',  text: 'N',  cls: 'bg-violet-600 text-white' }
+      ];
+      defs.forEach((d) => {
+        const el = document.createElement('div');
+        el.className = 'label-3d ' + d.cls;
+        el.textContent = d.text;
+        host.appendChild(el);
+        labelEls[d.key] = el;
+      });
+    }
+
+    function makeTriMesh(v1, v2, v3, colorHex, opacity) {
+      const geom = new THREE.BufferGeometry();
+      const positions = new Float32Array([
+        v1.x, v1.y, v1.z,
+        v2.x, v2.y, v2.z,
+        v3.x, v3.y, v3.z
+      ]);
+      geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geom.computeVertexNormals();
+      const mat = new THREE.MeshPhongMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: opacity,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        shininess: 35
+      });
+      return new THREE.Mesh(geom, mat);
+    }
+
+    function updateTriMesh(mesh, v1, v2, v3) {
+      const pos = mesh.geometry.attributes.position;
+      pos.setXYZ(0, v1.x, v1.y, v1.z);
+      pos.setXYZ(1, v2.x, v2.y, v2.z);
+      pos.setXYZ(2, v3.x, v3.y, v3.z);
+      pos.needsUpdate = true;
+      mesh.geometry.computeVertexNormals();
+    }
+
+    function makeLine(v1, v2, colorHex, dashed) {
+      const geom = new THREE.BufferGeometry().setFromPoints([v1, v2]);
+      const mat = dashed
+        ? new THREE.LineDashedMaterial({ color: colorHex, dashSize: 0.14, gapSize: 0.08 })
+        : new THREE.LineBasicMaterial({ color: colorHex });
+      const line = new THREE.Line(geom, mat);
+      if (dashed) line.computeLineDistances();
+      return line;
+    }
+
+    function updateLine(line, v1, v2, dashed) {
+      const pos = line.geometry.attributes.position;
+      pos.setXYZ(0, v1.x, v1.y, v1.z);
+      pos.setXYZ(1, v2.x, v2.y, v2.z);
+      pos.needsUpdate = true;
+      if (dashed) line.computeLineDistances();
+    }
+
+    function init3DStudio() {
+      const container = document.getElementById('threeContainer');
+      if (!container) return;
+
+      const w = container.clientWidth || 500;
+      const h = container.clientHeight || 360;
+
+      camera3D = new THREE.PerspectiveCamera(36, w / h, 0.1, 100);
+      createLabelElements();
+
+      useWebGL = hasWebGLSupport();
+      if (useWebGL) {
+        try {
+          renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+          renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer3D.setSize(w, h);
+          container.insertBefore(renderer3D.domElement, container.firstChild);
+
+          scene3D = new THREE.Scene();
+
+          // Balanced Studio Lighting
+          scene3D.add(new THREE.AmbientLight(0xffffff, 0.72));
+          const dir1 = new THREE.DirectionalLight(0xffffff, 0.75);
+          dir1.position.set(6, 12, 8);
+          scene3D.add(dir1);
+          const dir2 = new THREE.DirectionalLight(0xe0e7ff, 0.4);
+          dir2.position.set(-8, 5, -6);
+          scene3D.add(dir2);
+
+          // Subtle Reference Floor Grid
+          const grid = new THREE.GridHelper(10, 16, 0xcbd5e1, 0xe2e8f0);
+          grid.position.y = -0.015;
+          scene3D.add(grid);
+
+          const { B, Bp } = getFoldedTips(foldProgress);
+
+          // Pyramid & Net Faces
+          meshBaseACD = makeTriMesh(V3_A, V3_C, V3_D, 0x10b981, 0.34);
+          meshFlapABC = makeTriMesh(V3_A, B, V3_C, 0x6366f1, 0.40);
+          meshFlapABD = makeTriMesh(V3_A, V3_D, Bp, 0x818cf8, 0.36);
+          meshBackBCD = makeTriMesh(B, V3_C, V3_D, 0x3b82f6, 0.16);
+          meshSymABM  = makeTriMesh(V3_A, B, V3_M, 0xf59e0b, 0.30);
+
+          scene3D.add(meshBaseACD, meshFlapABC, meshFlapABD, meshBackBCD, meshSymABM);
+
+          // Wireframe Edges
+          edgesGroup = new THREE.Group();
+          edgesGroup.userData = {
+            AC:  makeLine(V3_A, V3_C, 0x0f172a, false),
+            AD:  makeLine(V3_A, V3_D, 0x334155, true),
+            CD:  makeLine(V3_C, V3_D, 0x0f172a, false),
+            AB:  makeLine(V3_A, B,    0x1e1b4b, false),
+            BC:  makeLine(B,    V3_C, 0x1e1b4b, false),
+            ABp: makeLine(V3_A, Bp,   0x312e81, false),
+            BpD: makeLine(Bp,   V3_D, 0x312e81, false)
+          };
+          Object.values(edgesGroup.userData).forEach((l) => edgesGroup.add(l));
+          scene3D.add(edgesGroup);
+
+          // Symmetry Plane Helper Lines (AM, BM, BF)
+          symGroup = new THREE.Group();
+          lineAM = makeLine(V3_A, V3_M, 0x059669, true);
+          lineBM = makeLine(B, V3_M, 0xd97706, false);
+          lineBF = makeLine(B, V3_F, 0xe11d48, true);
+          symGroup.add(lineAM, lineBM, lineBF);
+          scene3D.add(symGroup);
+
+          // Alternative Method Helper Lines (BN, FN)
+          altBNGroup = new THREE.Group();
+          lineBN = makeLine(B, V3_N, 0x7c3aed, false);
+          lineFN = makeLine(V3_F, V3_N, 0x7c3aed, true);
+          altBNGroup.add(lineBN, lineFN);
+          scene3D.add(altBNGroup);
+        } catch (err) {
+          useWebGL = false;
+        }
+      }
+
+      // Automatic 2D-Canvas 3D Software Renderer Fallback if WebGL is unavailable
+      if (!useWebGL) {
+        fallbackCanvas3D = document.createElement('canvas');
+        fallbackCanvas3D.className = 'w-full h-full block';
+        container.insertBefore(fallbackCanvas3D, container.firstChild);
+      }
+
+      bind3DOrbitControls(container);
+      updateHelpers3D();
+      sync3DGeometry();
+    }
+
+    function bind3DOrbitControls(container) {
+      let dragging = false;
+      let lastX = 0, lastY = 0;
+      let pinchDist = null;
+
+      container.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        container.setPointerCapture(e.pointerId);
+      });
+
+      container.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        camState.targetTheta -= dx * 0.008;
+        camState.targetPhi = Math.max(0.06, Math.min(Math.PI * 0.49, camState.targetPhi - dy * 0.008));
+      });
+
+      container.addEventListener('pointerup', () => { dragging = false; });
+      container.addEventListener('pointercancel', () => { dragging = false; });
+
+      container.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camState.targetRadius = Math.max(4.0, Math.min(13.5, camState.targetRadius + e.deltaY * 0.005));
+      }, { passive: false });
+
+      // Two-finger pinch-to-zoom for mobile/tablet
+      container.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          pinchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+        }
+      }, { passive: true });
+
+      container.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && pinchDist !== null) {
+          const nd = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          camState.targetRadius = Math.max(4.0, Math.min(13.5, camState.targetRadius - (nd - pinchDist) * 0.02));
+          pinchDist = nd;
+        }
+      }, { passive: true });
+
+      container.addEventListener('touchend', () => { pinchDist = null; });
+    }
+
+    function setCameraPreset(presetName) {
+      const p = CAMERA_PRESETS[presetName];
+      if (!p) return;
+      camState.targetTheta = p.theta;
+      camState.targetPhi = p.phi;
+      camState.targetRadius = p.radius;
+
+      const map = { fig3b: 'camBtnFig3b', iso: 'camBtnIso', side: 'camBtnSide', top: 'camBtnTop' };
+      Object.keys(map).forEach((k) => {
+        const b = document.getElementById(map[k]);
+        if (!b) return;
+        b.className = k === presetName
+          ? 'px-2 py-1 rounded-md bg-indigo-600 text-white transition-colors'
+          : 'px-2 py-1 rounded-md bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors';
+      });
+    }
+
+    function focusStepB(stepNum) {
+      currentStepB = stepNum;
+      [1, 2, 3, 4].forEach((n) => {
+        const c = document.getElementById('cardB' + n);
+        if (c) c.classList.toggle('active-card', n === stepNum);
+      });
+
+      foldPlaying = false;
+      updateFoldButtonUI();
+
+      if (stepNum === 1) {
+        foldTarget = 0.0;
+        setCameraPreset('top');
+      } else if (stepNum === 2) {
+        foldTarget = 1.0;
+        setCameraPreset('iso');
+      } else if (stepNum === 3) {
+        foldTarget = 1.0;
+        const symChk = document.getElementById('toggleSymmetry');
+        if (symChk) symChk.checked = true;
+        updateHelpers3D();
+        setCameraPreset('side');
+      } else {
+        foldTarget = 1.0;
+        setCameraPreset('fig3b');
+      }
+    }
+
+    function onFoldSliderInput(val) {
+      foldPlaying = false;
+      foldTarget = null;
+      updateFoldButtonUI();
+      foldProgress = Math.max(0, Math.min(1, parseFloat(val) / 100));
+      sync3DGeometry();
+    }
+
+    function toggleFoldAnimation() {
+      foldTarget = null;
+      foldPlaying = !foldPlaying;
+      if (foldPlaying) {
+        if (foldProgress >= 0.99) foldDir = -1;
+        else if (foldProgress <= 0.01) foldDir = 1;
+      }
+      updateFoldButtonUI();
+    }
+
+    function updateFoldButtonUI() {
+      const t = I18N[currentLang];
+      setText('txtFoldPlay', foldPlaying ? t.btnFoldPause : t.btnFoldPlay);
+      const icon = document.getElementById('iconFoldPlay');
+      if (icon) {
+        icon.innerHTML = foldPlaying
+          ? '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>'
+          : '<path d="M8 5v14l11-7z"/>';
+      }
+    }
+
+    function updateHelpers3D() {
+      const showSym = document.getElementById('toggleSymmetry')?.checked;
+      const xray = document.getElementById('toggleXray')?.checked;
+      const showBN = document.getElementById('toggleAltBN')?.checked;
+
+      if (useWebGL && meshFlapABC) {
+        meshFlapABC.material.opacity = xray ? 0.36 : 0.88;
+        meshFlapABD.material.opacity = xray ? 0.32 : 0.84;
+        meshBaseACD.material.opacity = xray ? 0.34 : 0.82;
+        meshBackBCD.material.opacity = xray ? 0.14 : 0.55;
+        meshSymABM.visible = !!(showSym && foldProgress > 0.92);
+        symGroup.visible = !!(showSym && foldProgress > 0.92);
+        altBNGroup.visible = !!showBN;
+      }
+    }
+
+    function sync3DGeometry() {
+      const { B, Bp } = getFoldedTips(foldProgress);
+      const folded = foldProgress > 0.94;
+
+      // Telemetry updates
+      setText('foldPercentOverlay', Math.round(foldProgress * 100) + '%');
+      const liveHeightCm = B.y / S3D;
+      setText('heightOverlay3D', liveHeightCm.toFixed(2) + ' cm');
+
+      const slider = document.getElementById('foldSlider');
+      if (slider) slider.value = (foldProgress * 100).toFixed(1);
+
+      if (useWebGL && meshFlapABC) {
+        updateTriMesh(meshFlapABC, V3_A, B, V3_C);
+        updateTriMesh(meshFlapABD, V3_A, V3_D, Bp);
+        updateTriMesh(meshBackBCD, B, V3_C, V3_D);
+        meshBackBCD.visible = folded;
+
+        updateTriMesh(meshSymABM, V3_A, B, V3_M);
+        const showSym = document.getElementById('toggleSymmetry')?.checked;
+        meshSymABM.visible = !!(showSym && folded);
+        symGroup.visible = !!(showSym && folded);
+
+        const e = edgesGroup.userData;
+        updateLine(e.AB,  V3_A, B,    false);
+        updateLine(e.BC,  B,    V3_C, false);
+        updateLine(e.ABp, V3_A, Bp,   false);
+        updateLine(e.BpD, Bp,   V3_D, false);
+
+        updateLine(lineBM, B, V3_M, false);
+        updateLine(lineBF, B, V3_F, true);
+        updateLine(lineBN, B, V3_N, false);
+      }
+    }
+
+    function projectPoint3D(vec, w, h) {
+      const p = vec.clone().project(camera3D);
+      return {
+        x: (p.x * 0.5 + 0.5) * w,
+        y: (-p.y * 0.5 + 0.5) * h,
+        z: p.z
+      };
+    }
+
+    // Software 3D Renderer Fallback (Painter's Algorithm using Three.js PerspectiveCamera)
+    function renderFallback3D(w, h) {
+      if (!fallbackCanvas3D) return;
+      const { ctx } = prepCanvas(fallbackCanvas3D);
+      ctx.clearRect(0, 0, w, h);
+
+      const { B, Bp } = getFoldedTips(foldProgress);
+      const folded = foldProgress > 0.94;
+      const showSym = document.getElementById('toggleSymmetry')?.checked;
+      const xray = document.getElementById('toggleXray')?.checked;
+      const showBN = document.getElementById('toggleAltBN')?.checked;
+      const proj = (v) => projectPoint3D(v, w, h);
+
+      // Subtle Floor Grid Lines
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+      ctx.lineWidth = 1;
+      for (let g = -4; g <= 4; g++) {
+        const a1 = proj(new THREE.Vector3(g, -0.01, -4));
+        const b1 = proj(new THREE.Vector3(g, -0.01,  4));
+        ctx.beginPath(); ctx.moveTo(a1.x, a1.y); ctx.lineTo(b1.x, b1.y); ctx.stroke();
+        const a2 = proj(new THREE.Vector3(-4, -0.01, g));
+        const b2 = proj(new THREE.Vector3( 4, -0.01, g));
+        ctx.beginPath(); ctx.moveTo(a2.x, a2.y); ctx.lineTo(b2.x, b2.y); ctx.stroke();
+      }
+
+      // Build depth-sorted faces
+      const faces = [
+        { pts: [V3_A, V3_C, V3_D], fill: xray ? 'rgba(16,185,129,0.28)' : 'rgba(16,185,129,0.75)' },
+        { pts: [V3_A, B, V3_C],    fill: xray ? 'rgba(99,102,241,0.30)' : 'rgba(99,102,241,0.78)' },
+        { pts: [V3_A, V3_D, Bp],   fill: xray ? 'rgba(129,140,248,0.26)' : 'rgba(129,140,248,0.72)' }
+      ];
+      if (folded) {
+        faces.push({ pts: [B, V3_C, V3_D], fill: xray ? 'rgba(59,130,246,0.14)' : 'rgba(59,130,246,0.48)' });
+      }
+      if (showSym && folded) {
+        faces.push({ pts: [V3_A, B, V3_M], fill: 'rgba(245,158,11,0.26)' });
+      }
+
+      faces.forEach((f) => {
+        const ps = f.pts.map(proj);
+        f.ps = ps;
+        f.depth = (ps[0].z + ps[1].z + ps[2].z) / 3;
+      });
+      faces.sort((a, b) => b.depth - a.depth);
+
+      faces.forEach((f) => {
+        ctx.beginPath();
+        ctx.moveTo(f.ps[0].x, f.ps[0].y);
+        ctx.lineTo(f.ps[1].x, f.ps[1].y);
+        ctx.lineTo(f.ps[2].x, f.ps[2].y);
+        ctx.closePath();
+        ctx.fillStyle = f.fill;
+        ctx.fill();
+      });
+
+      // Draw crisp edges & helper segments
+      const drawSeg = (u, v, color, width, dash) => {
+        const pu = proj(u), pv = proj(v);
+        ctx.save();
+        if (dash) ctx.setLineDash(dash);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(pu.x, pu.y);
+        ctx.lineTo(pv.x, pv.y);
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      drawSeg(V3_A, V3_D, '#475569', 1.6, [5, 4]);
+      drawSeg(V3_A, V3_C, '#0f172a', 2.1);
+      drawSeg(V3_C, V3_D, '#0f172a', 2.1);
+      drawSeg(V3_A, B,    '#1e1b4b', 2.2);
+      drawSeg(B,    V3_C, '#1e1b4b', 2.2);
+      drawSeg(V3_A, Bp,   '#312e81', 2.0);
+      drawSeg(Bp,   V3_D, '#312e81', 2.0);
+
+      if (showSym && folded) {
+        drawSeg(V3_A, V3_M, '#059669', 1.8, [4, 4]);
+        drawSeg(B,    V3_M, '#d97706', 2.2);
+        drawSeg(B,    V3_F, '#e11d48', 2.5, [5, 3]);
+      }
+      if (showBN) {
+        drawSeg(B,    V3_N, '#7c3aed', 2.1);
+        drawSeg(V3_F, V3_N, '#7c3aed', 1.8, [4, 4]);
+      }
+    }
+
+    function update3DLabels(w, h) {
+      const { B, Bp } = getFoldedTips(foldProgress);
+      const folded = foldProgress > 0.94;
+      const showSym = document.getElementById('toggleSymmetry')?.checked;
+      const showBN = document.getElementById('toggleAltBN')?.checked;
+
+      const points = {
+        A:  { v: V3_A, show: true, dy: 14 },
+        B:  { v: B,    show: true, dy: -16 },
+        Bp: { v: Bp,   show: !folded, dy: -16 },
+        C:  { v: V3_C, show: true, dy: 15 },
+        D:  { v: V3_D, show: true, dy: -14 },
+        M:  { v: V3_M, show: !!(showSym && folded), dy: 14 },
+        F:  { v: V3_F, show: !!(showSym && folded), dy: 15 },
+        N:  { v: V3_N, show: !!showBN, dy: 15 }
+      };
+
+      Object.keys(points).forEach((k) => {
+        const el = labelEls[k];
+        if (!el) return;
+        const item = points[k];
+        if (!item.show) {
+          el.style.display = 'none';
+          return;
+        }
+        const p = projectPoint3D(item.v, w, h);
+        if (p.z > 1) {
+          el.style.display = 'none';
+          return;
+        }
+        el.style.display = 'block';
+        el.style.left = p.x.toFixed(1) + 'px';
+        el.style.top  = (p.y + item.dy).toFixed(1) + 'px';
+      });
+    }
+
+    function resizeAllCanvases() {
+      renderPartACanvas();
+      renderAreaChart();
+
+      const container = document.getElementById('threeContainer');
+      if (!container || !camera3D) return;
+      const w = container.clientWidth || 500;
+      const h = container.clientHeight || 360;
+      camera3D.aspect = w / h;
+      camera3D.updateProjectionMatrix();
+      if (useWebGL && renderer3D) {
+        renderer3D.setSize(w, h);
+      }
+    }
+
+    // =========================================================================
+    // 8. MASTER ANIMATION LOOP
+    // =========================================================================
+    function animateLoop(ts) {
+      requestAnimationFrame(animateLoop);
+      if (lastFrameTs === null) lastFrameTs = ts;
+      const dt = Math.min(0.05, (ts - lastFrameTs) / 1000);
+      lastFrameTs = ts;
+
+      // 1. Part (a) ∠BCD Sweep Animation
+      if (sweepPlaying) {
+        currentBcd += sweepDir * dt * 11.0;
+        if (currentBcd >= 145) { currentBcd = 145; sweepDir = -1; }
+        if (currentBcd <= 105) { currentBcd = 105; sweepDir = 1; }
+        const slider = document.getElementById('bcdSlider');
+        if (slider) slider.value = currentBcd.toFixed(1);
+        renderPartACanvas();
+        renderAreaChart();
+      }
+
+      // 2. Part (b) Folding Animation or Step-Card Target Glide
+      let foldDirty = false;
+      if (foldPlaying) {
+        foldProgress += foldDir * dt * 0.42;
+        if (foldProgress >= 1.0) { foldProgress = 1.0; foldDir = -1; }
+        if (foldProgress <= 0.0) { foldProgress = 0.0; foldDir = 1; }
+        foldDirty = true;
+      } else if (foldTarget !== null) {
+        const diff = foldTarget - foldProgress;
+        if (Math.abs(diff) < 0.005) {
+          foldProgress = foldTarget;
+          foldTarget = null;
+        } else {
+          foldProgress += diff * Math.min(1, dt * 6.5);
+        }
+        foldDirty = true;
+      }
+      if (foldDirty) sync3DGeometry();
+
+      // 3. Smooth 3D Camera Orbit Interpolation & Render
+      const container = document.getElementById('threeContainer');
+      if (container && camera3D) {
+        const ease = Math.min(1, dt * 7.5);
+        camState.theta  += (camState.targetTheta  - camState.theta)  * ease;
+        camState.phi    += (camState.targetPhi    - camState.phi)    * ease;
+        camState.radius += (camState.targetRadius - camState.radius) * ease;
+
+        const sinP = Math.sin(camState.phi);
+        camera3D.position.set(
+          camState.lookAt.x + camState.radius * sinP * Math.sin(camState.theta),
+          camState.lookAt.y + camState.radius * Math.cos(camState.phi),
+          camState.lookAt.z + camState.radius * sinP * Math.cos(camState.theta)
+        );
+        camera3D.lookAt(camState.lookAt);
+
+        const w = container.clientWidth || 500;
+        const h = container.clientHeight || 360;
+        if (useWebGL && renderer3D && scene3D) {
+          renderer3D.render(scene3D, camera3D);
+        } else {
+          renderFallback3D(w, h);
+        }
+        update3DLabels(w, h);
+      }
+    }
+
+    // =========================================================================
+    // 9. BOOTSTRAP ON WINDOW LOAD
+    // =========================================================================
+    window.addEventListener('load', () => {
+      try {
+        initAreaChartInteraction();
+        applyLanguage();
+      } catch (e) {
+        console.error('Part (a) init error:', e);
+      }
+
+      try {
+        init3DStudio();
+      } catch (e) {
+        console.error('Part (b) 3D init error:', e);
+      }
+
+      window.addEventListener('resize', resizeAllCanvases);
+      requestAnimationFrame(animateLoop);
+    });
+  </script>
+</body>
+</html>
